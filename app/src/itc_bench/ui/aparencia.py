@@ -36,7 +36,7 @@ from itc_bench.servicos import aparencia as ap
 from itc_bench.servicos import contas, energia, executor, hive
 from itc_bench.servicos import papel_de_parede as pp
 from itc_bench.servicos.cadastros import Cadastros, Instalador
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import marcar, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 from itc_bench.ui.ponteiro import SeletorPonteiro
@@ -58,7 +58,8 @@ AJUDA_TELA = (
     "Aplicar\n"
     "1. Escolha a imagem (vem do cadastro em Instaladores, tipo papel) e o estilo. Cada "
     "imagem mostra o projeto dela; vem marcada a do projeto da unidade desta máquina.\n"
-    "2. Marque as contas (a sua aparece como “(você)”; Ler perfis fechados mostra também a "
+    "2. Marque as contas (Marcar todas e Desmarcar todas, abaixo da lista, mudam todas de "
+    "uma vez; a sua aparece como “(você)”; Ler perfis fechados mostra também a "
     "situação das contas que não estão abertas). Aplicar baixa a imagem (ou use Escolher "
     "arquivo… sem rede: o Bench "
     "copia e confere o SHA-256 com o cadastro, quando houver) e grava a política de papel de "
@@ -92,7 +93,8 @@ AJUDA_TELA = (
 
 AJUDA_MOUSE = (
     "Ajusta mouse e teclado por conta, com valores fixos do Bench.\n\n"
-    "1. Marque as contas e os ajustes, e escolha o valor de cada um. O valor do Windows aparece "
+    "1. Marque as contas e os ajustes, e escolha o valor de cada um (Marcar todas e Marcar "
+    "todos, abaixo de cada lista, marcam a lista inteira). O valor do Windows aparece "
     "com “(padrão)”; a coluna Situação mostra como cada conta está.\n"
     "2. Aplicar mostra o que muda e pede confirmação.\n"
     "3. Desfazer volta os ajustes marcados ao padrão do Windows.\n\n"
@@ -186,7 +188,12 @@ class _PainelAlvos(QWidget):
         self.lista_alvos = QListWidget()
         self.lista_alvos.setMaximumWidth(280)
         self.lista_alvos.itemChanged.connect(lambda _: self._mostrar())
-        self.meio.addWidget(self.lista_alvos)
+        coluna_alvos = QVBoxLayout()
+        coluna_alvos.addWidget(self.lista_alvos, 1)
+        coluna_alvos.addLayout(
+            marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas")
+        )
+        self.meio.addLayout(coluna_alvos)
         self.v.addLayout(self.meio, 2)
 
         self.acoes = QHBoxLayout()
@@ -730,6 +737,7 @@ class PainelMouse(_PainelAlvos):
         coluna = QVBoxLayout()
         coluna.addWidget(self.seletor)
         coluna.addWidget(self.arvore, 1)
+        coluna.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
         self.meio.addLayout(coluna, 1)
         self._fechar_layout()
 

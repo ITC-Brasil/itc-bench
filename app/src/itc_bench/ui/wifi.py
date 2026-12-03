@@ -27,7 +27,7 @@ from itc_bench.nucleo import wlan
 from itc_bench.nucleo.log import log
 from itc_bench.servicos import executor, perfis, wifi
 from itc_bench.servicos.cadastros import Cadastros, Rede
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA = (
@@ -45,7 +45,8 @@ AJUDA = (
     "2. Confira a situação: Não instalada, Senha ou segurança diferente (a senha da rede "
     "mudou no cadastro), Instalada (igual), Instalada (senha não conferida) ou Cadastro "
     "inválido (não pode ser marcada).\n"
-    "3. Marque as redes (o Bench já marca as que faltam ou estão diferentes) e clique em "
+    "3. Marque as redes (o Bench já marca as que faltam ou estão diferentes; Marcar todas e "
+    "Desmarcar todas mudam as que podem ser marcadas) e clique em "
     "Instalar. Rede com o mesmo nome é substituída pela do cadastro. Dá para cancelar entre "
     "uma rede e outra.\n"
     "\n"
@@ -150,6 +151,7 @@ class PainelWifi(QWidget):
         self.tabela.itemSelectionChanged.connect(self._botoes)
         self.tabela.itemChanged.connect(lambda _item: self._botoes())
         v.addWidget(self.tabela, 1)
+        v.addLayout(marcar.botoes(lambda: marcar.da_tabela(self.tabela), plural="todas"))
 
         acoes = QHBoxLayout()
         self.b_instalar = QPushButton("Instalar")

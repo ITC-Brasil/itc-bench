@@ -3965,3 +3965,26 @@ responsável pediu uma opção para organizá-los sozinho.
 
 **Consequences**
 - Vale na próxima vez que a conta entrar. Roteiro de máquina real 10.36.
+
+## ADR-085 — Marcar todos e Desmarcar todos em toda lista com caixas de marcar
+
+**Status:** Accepted — 03/12/2026
+**Module:** pós-16 (estende o padrão da Preparação e o "Marcar todas" do ADR-033)
+
+**Context**
+Só a Preparação (etapas e contas) e as Políticas tinham como marcar a lista inteira. Nas outras
+telas o técnico marcava uma por uma. O responsável pediu "marcar e desmarcar todos" onde der.
+
+**Decision**
+1. `ui/marcar.py`: `botoes()` monta **Marcar todos** e **Desmarcar todos** (ou "todas"), e
+   `da_lista`, `da_arvore`, `da_tabela` e `das_caixas` dizem o que mudar.
+2. Só muda o que o técnico poderia marcar com o mouse: item visível (respeita filtro e busca),
+   ativo e que já tem caixa. Conta recusada, rede inválida e programa bloqueado ficam como estão.
+3. Telas: Aparência (contas do Papel de parede e do Mouse e teclado, ajustes do Mouse e teclado),
+   Encerrar sessões (Contas), Identificação (turnos), Diagnóstico › Inicialização, Limpeza
+   (itens e Limpeza de contas), Programas, Remover programas e Wi-Fi. Preparação e Políticas
+   continuam com os botões delas.
+4. Só a tela muda; nada é aplicado no Windows. Os sinais de cada lista saem como num clique.
+
+**Consequences**
+- Ajuda de cada tela cita os botões. Roteiro de máquina real 10.38.

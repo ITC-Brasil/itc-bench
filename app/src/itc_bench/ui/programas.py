@@ -31,7 +31,7 @@ from itc_bench.servicos import desinstalar as des
 from itc_bench.servicos import instaladores, mcafee, perfis
 from itc_bench.servicos import programas as pg
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -51,7 +51,8 @@ AJUDA = (
     "exemplo, jogos só no Aluno), como a etapa 6 da Configuração. Vem marcado o perfil padrão "
     "da unidade; Todos os perfis tira o filtro. Em Todos os projetos o perfil não filtra.\n\n"
     "Instalar\n"
-    "1. Filtre pelas abas ou pela busca e marque os itens.\n"
+    "1. Filtre pelas abas ou pela busca e marque os itens. Marcar todos e Desmarcar todos "
+    "valem só para as linhas que aparecem com o filtro e que podem ser marcadas.\n"
     "2. Clique em Instalar. A confirmação mostra, item a item, a origem, o modo (silencioso ou "
     "com a janela do fabricante) e se o arquivo será baixado ou já está guardado.\n"
     "3. A ordem é: instaladores, winget, atalhos web. Um item que falha não para os outros; o "
@@ -82,7 +83,8 @@ AJUDA = (
 
 AJUDA_REMOVER = (
     "Remove programas instalados, atalhos web criados pelo Bench e o Windows Terminal.\n\n"
-    "1. Atualize a lista, filtre pela busca e marque os itens.\n"
+    "1. Atualize a lista, filtre pela busca e marque os itens. Marcar todos e Desmarcar "
+    "todos valem só para as linhas que aparecem e que podem ser marcadas.\n"
     "2. A confirmação mostra o modo de cada um: silencioso, ou interativo (abre a janela do "
     "fabricante: siga até o fim).\n"
     "3. Um item que falha não para os outros.\n\n"
@@ -225,6 +227,8 @@ class _Base(QWidget):
 
     def _montar(self) -> None:
         self.corpo.addWidget(self.tabela, 1)
+        # Só as linhas visíveis (filtro e busca) e que podem ser marcadas.
+        self.corpo.addLayout(marcar.botoes(lambda: marcar.da_tabela(self.tabela)))
         self.corpo.addWidget(self.registro)
         self.corpo.addLayout(self.rodape)
         self._ocupar(False)

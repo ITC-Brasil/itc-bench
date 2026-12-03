@@ -2,6 +2,11 @@
 
 ## ESTADO ATUAL
 
+- **03/12/2026: branch `feat/marcar-todos`, saindo da `develop`.** **Marcar todos** e
+  **Desmarcar todos** em toda lista com caixas de marcar (ADR-085, `ui/marcar.py`): Aparência,
+  Encerrar sessões, Identificação, Inicialização, Limpeza, Programas, Remover programas e Wi-Fi.
+  Só o que dá para marcar com o mouse; nada no Windows. Roteiro 10.38. Próximo passo: conferir as
+  telas e PR para `develop`. Em paralelo, PR #126 (estilos do papel de parede, ADR-084).
 - **23/11/2026: branch `feat/organizar-icones`, saindo da `develop`; entra na v0.22.0 refeita.** Caixa **Organizar os
   ícones da Área de Trabalho** (marcada) na Limpeza de contas e na Manutenção, etapa 1
   (ADR-083): liga Organizar automaticamente e Alinhar à grade nas contas limpas. Roteiro 10.36.

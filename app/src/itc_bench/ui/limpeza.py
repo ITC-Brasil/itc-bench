@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, limpeza
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -27,7 +27,8 @@ AJUDA = (
     "Windows Update e relatórios de erro do Windows.\n\n"
     "Como usar\n"
     "1. Calcular mostra quanto cada item ocupa, sem apagar nada.\n"
-    "2. Marque o que quer limpar e confirme. Só os itens marcados são apagados.\n"
+    "2. Marque o que quer limpar (Marcar todos e Desmarcar todos mudam a lista inteira) e "
+    "confirme. Só os itens marcados são apagados.\n"
     "3. Arquivo em uso fica e aparece como “em uso”.\n\n"
     "Windows Update\n"
     "O Bench para o serviço do Windows Update, apaga o cache de download e volta o serviço como "
@@ -44,7 +45,8 @@ AJUDA = (
     "o que é configuração: o registro da conta (papel de parede, políticas, preferências), o tipo "
     "de conta, favoritos e senhas dos navegadores e os apps da Microsoft Store.\n"
     "1. Calcular contas mostra quanto cada conta ocupa, sem apagar nada.\n"
-    "2. Marque as contas e clique em Limpar contas. O Bench pede duas confirmações. Os arquivos "
+    "2. Marque as contas (Marcar todas marca só as que podem ser limpas) e clique em "
+    "Limpar contas. O Bench pede duas confirmações. Os arquivos "
     "são apagados de vez, sem lixeira.\n"
     "3. A conta precisa estar sem sessão aberta: saia dela ou use Contas › Encerrar sessões….\n"
     "Nunca são limpos: o Administrador nativo, a conta Suporte, a conta Gestão e a conta que está "
@@ -89,7 +91,7 @@ class PainelLimpeza(QWidget):
         self.b_limpar = QPushButton("Limpar")
         self.b_limpar.setObjectName("primario")
         self.b_limpar.clicked.connect(self._limpar)
-        acoes.addStretch()
+        acoes.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
         acoes.addWidget(self.b_calcular)
         acoes.addWidget(self.b_limpar)
         v.addLayout(acoes)
@@ -260,7 +262,7 @@ class PainelLimpezaContas(QWidget):
         self.b_limpar = QPushButton("Limpar contas")
         self.b_limpar.setObjectName("primario")
         self.b_limpar.clicked.connect(self._limpar)
-        acoes.addStretch()
+        acoes.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore), plural="todas"))
         acoes.addWidget(self.b_calcular)
         acoes.addWidget(self.b_limpar)
         v.addLayout(acoes)
