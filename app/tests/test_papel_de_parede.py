@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from test_politicas import ALUNO, DONO, OUTRO, PROT, SUPORTE, Falso, alvo
 
+from itc_bench.nucleo.elevacao import eh_admin
 from itc_bench.servicos import executor, hive, instaladores
 from itc_bench.servicos import papel_de_parede as pp
 from itc_bench.servicos.cadastros import Instalador
@@ -225,6 +226,10 @@ def test_estado(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows")
+@pytest.mark.skipif(
+    sys.platform == "win32" and not eh_admin(),
+    reason="criar a chave de política com dono Administradores exige execução elevada",
+)
 def test_trecho_aparencia_recusa_valor_e_caminho_fora() -> None:
     """Perfil aparência: em Policies\\System só Wallpaper/WallpaperStyle; caminho só o do Bench."""
     import winreg
