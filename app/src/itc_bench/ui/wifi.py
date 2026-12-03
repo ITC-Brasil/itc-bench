@@ -151,7 +151,7 @@ class PainelWifi(QWidget):
         self.tabela.itemSelectionChanged.connect(self._botoes)
         self.tabela.itemChanged.connect(lambda _item: self._botoes())
         v.addWidget(self.tabela, 1)
-        v.addLayout(marcar.botoes(lambda: marcar.da_tabela(self.tabela), plural="todas"))
+        v.addWidget(marcar.botoes(lambda: marcar.da_tabela(self.tabela), plural="todas"))
 
         acoes = QHBoxLayout()
         self.b_instalar = QPushButton("Instalar")

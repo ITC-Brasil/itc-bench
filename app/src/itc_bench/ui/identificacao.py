@@ -174,8 +174,8 @@ class PainelIdentificacao(QWidget):
             self.turnos[turno] = caixa
             linha.addWidget(caixa)
         linha.addStretch()
-        linha.addLayout(marcar.botoes(lambda: marcar.das_caixas(self.turnos.values())))
         b.addLayout(linha)
+        b.addWidget(marcar.botoes(lambda: marcar.das_caixas(self.turnos.values())))
         b.addWidget(_rotulo("Sufixo personalizado (opcional)"))
         self.sufixo = QLineEdit()
         self.sufixo.setMaxLength(20)

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QTreeWidget,
     QTreeWidgetItem,
+    QWidget,
 )
 
 Marcavel = QListWidgetItem | QTreeWidgetItem | QTableWidgetItem | QCheckBox
@@ -93,24 +94,44 @@ def definir(itens: Iterable[Marcavel], sim: bool) -> None:
             item.setCheckState(estado)
 
 
+class Botoes(QWidget):
+    """Linha padrão (ADR-085): Marcar e Desmarcar, à esquerda, logo abaixo da lista.
+
+    `plural="todas"` para nome feminino. `setEnabled(False)` desativa os dois enquanto a tela
+    trabalha. `depois` roda depois de mudar, por exemplo para recontar.
+    """
+
+    def __init__(
+        self,
+        itens: Callable[[], Iterable[Marcavel]],
+        *,
+        plural: str = "todos",
+        depois: Callable[[], None] | None = None,
+    ) -> None:
+        super().__init__()
+        self._itens, self._depois = itens, depois
+        linha = QHBoxLayout(self)
+        linha.setContentsMargins(0, 0, 0, 0)
+        self.sim = QPushButton(f"Marcar {plural}")
+        self.sim.setObjectName("marcar_sim")
+        self.sim.clicked.connect(lambda: self._definir(True))
+        self.nao = QPushButton(f"Desmarcar {plural}")
+        self.nao.setObjectName("marcar_nao")
+        self.nao.clicked.connect(lambda: self._definir(False))
+        linha.addWidget(self.sim)
+        linha.addWidget(self.nao)
+        linha.addStretch()
+
+    def _definir(self, sim: bool) -> None:
+        definir(self._itens(), sim)
+        if self._depois is not None:
+            self._depois()
+
+
 def botoes(
     itens: Callable[[], Iterable[Marcavel]],
     *,
     plural: str = "todos",
     depois: Callable[[], None] | None = None,
-) -> QHBoxLayout:
-    """Linha com Marcar todos e Desmarcar todos (`plural="todas"` para nome feminino)."""
-    linha = QHBoxLayout()
-    for sim, rotulo in ((True, f"Marcar {plural}"), (False, f"Desmarcar {plural}")):
-        b = QPushButton(rotulo)
-        b.setObjectName(f"marcar_{'sim' if sim else 'nao'}")
-
-        def clicar(_: bool = False, sim: bool = sim) -> None:
-            definir(itens(), sim)
-            if depois is not None:
-                depois()
-
-        b.clicked.connect(clicar)
-        linha.addWidget(b)
-    linha.addStretch()
-    return linha
+) -> Botoes:
+    return Botoes(itens, plural=plural, depois=depois)

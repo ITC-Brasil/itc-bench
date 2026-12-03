@@ -80,12 +80,15 @@ def test_botoes_marcam_desmarcam_e_avisam(qtbot):
     linha = marcar.botoes(
         lambda: marcar.das_caixas(caixas), plural="todas", depois=lambda: chamadas.append(1)
     )
-    pai.setLayout(linha)
-    sim = pai.findChild(QPushButton, "marcar_sim")
-    nao = pai.findChild(QPushButton, "marcar_nao")
+    qtbot.addWidget(linha)
+    sim = linha.findChild(QPushButton, "marcar_sim")
+    nao = linha.findChild(QPushButton, "marcar_nao")
+    assert (sim, nao) == (linha.sim, linha.nao)
     assert (sim.text(), nao.text()) == ("Marcar todas", "Desmarcar todas")
     sim.click()
     assert [c.isChecked() for c in caixas] == [True, True, False]
     nao.click()
     assert [c.isChecked() for c in caixas] == [False, False, False]
     assert chamadas == [1, 1]
+    linha.setEnabled(False)  # a tela desativa a linha inteira enquanto trabalha
+    assert not sim.isEnabled() and not nao.isEnabled()

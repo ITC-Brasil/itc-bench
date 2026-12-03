@@ -190,7 +190,7 @@ class _PainelAlvos(QWidget):
         self.lista_alvos.itemChanged.connect(lambda _: self._mostrar())
         coluna_alvos = QVBoxLayout()
         coluna_alvos.addWidget(self.lista_alvos, 1)
-        coluna_alvos.addLayout(
+        coluna_alvos.addWidget(
             marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas")
         )
         self.meio.addLayout(coluna_alvos)
@@ -737,7 +737,7 @@ class PainelMouse(_PainelAlvos):
         coluna = QVBoxLayout()
         coluna.addWidget(self.seletor)
         coluna.addWidget(self.arvore, 1)
-        coluna.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
+        coluna.addWidget(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
         self.meio.addLayout(coluna, 1)
         self._fechar_layout()
 

@@ -194,7 +194,7 @@ class EscolherSessoes(QDialog):
             self.lista.addItem(item)
         self.lista.itemChanged.connect(lambda _: self._liberar())
         v.addWidget(self.lista)
-        v.addLayout(marcar.botoes(lambda: marcar.da_lista(self.lista), plural="todas"))
+        v.addWidget(marcar.botoes(lambda: marcar.da_lista(self.lista), plural="todas"))
         self.botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )

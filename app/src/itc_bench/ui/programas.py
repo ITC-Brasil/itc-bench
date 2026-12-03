@@ -228,7 +228,7 @@ class _Base(QWidget):
     def _montar(self) -> None:
         self.corpo.addWidget(self.tabela, 1)
         # Só as linhas visíveis (filtro e busca) e que podem ser marcadas.
-        self.corpo.addLayout(marcar.botoes(lambda: marcar.da_tabela(self.tabela)))
+        self.corpo.addWidget(marcar.botoes(lambda: marcar.da_tabela(self.tabela)))
         self.corpo.addWidget(self.registro)
         self.corpo.addLayout(self.rodape)
         self._ocupar(False)

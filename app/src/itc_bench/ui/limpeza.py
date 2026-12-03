@@ -85,13 +85,14 @@ class PainelLimpeza(QWidget):
             self.arvore.addTopLevelItem(item)
         self.arvore.itemChanged.connect(lambda *_: self._ocupar(self.ocupado))
         v.addWidget(self.arvore, 2)
+        v.addWidget(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
         acoes = QHBoxLayout()
         self.b_calcular = QPushButton("Calcular")
         self.b_calcular.clicked.connect(self.calcular)
         self.b_limpar = QPushButton("Limpar")
         self.b_limpar.setObjectName("primario")
         self.b_limpar.clicked.connect(self._limpar)
-        acoes.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
+        acoes.addStretch()
         acoes.addWidget(self.b_calcular)
         acoes.addWidget(self.b_limpar)
         v.addLayout(acoes)
@@ -251,6 +252,7 @@ class PainelLimpezaContas(QWidget):
         self.arvore.setRootIsDecorated(False)
         self.arvore.itemChanged.connect(lambda *_: self._ocupar(self.ocupado))
         v.addWidget(self.arvore, 1)
+        v.addWidget(marcar.botoes(lambda: marcar.da_arvore(self.arvore), plural="todas"))
         self.organizar = QCheckBox(
             "Organizar os ícones da Área de Trabalho (organizar automaticamente e alinhar à grade)"
         )  # ADR-083
@@ -262,7 +264,7 @@ class PainelLimpezaContas(QWidget):
         self.b_limpar = QPushButton("Limpar contas")
         self.b_limpar.setObjectName("primario")
         self.b_limpar.clicked.connect(self._limpar)
-        acoes.addLayout(marcar.botoes(lambda: marcar.da_arvore(self.arvore), plural="todas"))
+        acoes.addStretch()
         acoes.addWidget(self.b_calcular)
         acoes.addWidget(self.b_limpar)
         v.addLayout(acoes)

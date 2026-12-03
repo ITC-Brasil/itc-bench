@@ -3982,8 +3982,12 @@ telas o técnico marcava uma por uma. O responsável pediu "marcar e desmarcar t
    ativo e que já tem caixa. Conta recusada, rede inválida e programa bloqueado ficam como estão.
 3. Telas: Aparência (contas do Papel de parede e do Mouse e teclado, ajustes do Mouse e teclado),
    Encerrar sessões (Contas), Identificação (turnos), Diagnóstico › Inicialização, Limpeza
-   (itens e Limpeza de contas), Programas, Remover programas e Wi-Fi. Preparação e Políticas
-   continuam com os botões delas.
+   (itens e Limpeza de contas), Programas, Remover programas, Wi-Fi, Preparação (etapas e
+   contas) e Políticas (alvos e políticas).
+5. **Padrão único:** sempre `marcar.botoes`, dois botões nessa ordem, numa linha própria logo
+   abaixo da lista, à esquerda. Políticas troca o botão único que alternava (ADR-033) pelos
+   dois; a Preparação passa a usar o mesmo componente. Etapa que não pode ser marcada não
+   muda.
 4. Só a tela muda; nada é aplicado no Windows. Os sinais de cada lista saem como num clique.
 
 **Consequences**
