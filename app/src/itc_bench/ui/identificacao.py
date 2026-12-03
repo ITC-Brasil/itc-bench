@@ -20,7 +20,7 @@ from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.contas import Lista
 from itc_bench.servicos.contas_turno import Previsto, Resumo
 from itc_bench.servicos.identificacao import Estado
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui.contas import _bloco, _rotulo, confirmar
 
 ROTULO_TURNO = {"Manha": "Manhã", "Tarde": "Tarde", "Noite": "Noite"}
@@ -44,7 +44,8 @@ AJUDA = (
     "não pode ter só números. O Bench passa tudo para maiúsculas.\n"
     "\n"
     "Usuários\n"
-    "3. Marque os turnos (Manhã, Tarde, Noite) que vão usar a máquina. Cada turno vira uma "
+    "3. Marque os turnos (Manhã, Tarde, Noite) que vão usar a máquina; Marcar todos marca "
+    "os três. Cada turno vira uma "
     "conta NOME-Manha, NOME-Tarde ou NOME-Noite.\n"
     "4. Sem turno marcado, o sufixo opcional cria uma conta só, NOME-Sufixo. Sem turno e sem "
     "sufixo, a conta fica com o nome do computador. Com turno marcado, o sufixo é ignorado, a"
@@ -174,6 +175,7 @@ class PainelIdentificacao(QWidget):
             linha.addWidget(caixa)
         linha.addStretch()
         b.addLayout(linha)
+        b.addWidget(marcar.botoes(lambda: marcar.das_caixas(self.turnos.values())))
         b.addWidget(_rotulo("Sufixo personalizado (opcional)"))
         self.sufixo = QLineEdit()
         self.sufixo.setMaxLength(20)

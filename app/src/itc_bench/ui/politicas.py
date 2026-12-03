@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, politicas
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -56,8 +56,8 @@ AJUDA = (
     "Aplica e desfaz restrições do Windows (as “GPOs” do Configurador) por conta ou na "
     "máquina. A lista é fixa no Bench; não vem do cadastro.\n\n"
     "Aplicar\n"
-    "1. Marque os alvos e as políticas. “Marcar todas” marca a lista inteira; clicando de novo "
-    "(“Desmarcar todas”), desmarca.\n"
+    "1. Marque os alvos e as políticas. Marcar todas e Desmarcar todas, abaixo de cada lista, "
+    "mudam a lista inteira.\n"
     "2. Aplicar mostra o que muda em cada alvo e pede confirmação.\n"
     "3. Desfazer volta ao padrão do Windows (o ICS volta para Manual).\n"
     "4. Desativar todas desfaz todas as políticas da lista nos alvos marcados, mesmo as "
@@ -151,27 +151,30 @@ class PainelPoliticas(QWidget):
         if not usb:
             v.addWidget(self.sobras)
 
-        # Marcar/desmarcar e desativar todas (ADR-033): só na tela Políticas; a USB tem uma só.
-        self.b_marcar_todas = QPushButton("Marcar todas")
-        self.b_marcar_todas.setToolTip("Marca ou desmarca todas as políticas da lista.")
-        self.b_marcar_todas.clicked.connect(self._alternar_todas)
-        if not usb:
-            linha_marcar = QHBoxLayout()
-            linha_marcar.addStretch()
-            linha_marcar.addWidget(self.b_marcar_todas)
-            v.addLayout(linha_marcar)
-
         meio = QHBoxLayout()
         self.lista_alvos = QListWidget()
         self.lista_alvos.setMaximumWidth(240)
         self.lista_alvos.itemChanged.connect(lambda _: self._mostrar())
-        meio.addWidget(self.lista_alvos)
+        coluna_alvos = QVBoxLayout()
+        coluna_alvos.addWidget(self.lista_alvos, 1)
+        coluna_alvos.addWidget(
+            marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas")
+        )
+        meio.addLayout(coluna_alvos)
         self.arvore = QTreeWidget()
         self.arvore.setHeaderLabels(["Política", "Escopo", "Situação"])
         self.arvore.setColumnWidth(0, 280)
         self.arvore.setColumnWidth(1, 110)
-        self.arvore.itemChanged.connect(lambda *_: self._atualizar_marcar_todas())
-        meio.addWidget(self.arvore, 1)
+        coluna_politicas = QVBoxLayout()
+        coluna_politicas.addWidget(self.arvore, 1)
+        # Marcar e desmarcar todas (ADR-033, padrão do ADR-085): só na tela Políticas; a USB tem
+        # uma política só. Só a tela muda: vale sem administrador.
+        self.marcar_politicas = marcar.botoes(lambda: marcar.da_arvore(self.arvore), plural="todas")
+        self.b_marcar_todas = self.marcar_politicas.sim
+        self.b_desmarcar_todas = self.marcar_politicas.nao
+        if not usb:
+            coluna_politicas.addWidget(self.marcar_politicas)
+        meio.addLayout(coluna_politicas, 1)
         v.addLayout(meio, 2)
 
         acoes = QHBoxLayout()
@@ -282,7 +285,6 @@ class PainelPoliticas(QWidget):
             self._montar_arvore(marcadas)
         finally:
             self.arvore.blockSignals(False)
-        self._atualizar_marcar_todas()
 
     def _montar_arvore(self, marcadas: set[str]) -> None:
         self.arvore.clear()
@@ -311,25 +313,6 @@ class PainelPoliticas(QWidget):
                 )
             grupo.addChild(item)
 
-    def _todas_marcadas(self) -> bool:
-        return bool(self.itens) and all(
-            item.checkState(0) == Qt.CheckState.Checked for item in self.itens.values()
-        )
-
-    def _atualizar_marcar_todas(self) -> None:
-        self.b_marcar_todas.setText("Desmarcar todas" if self._todas_marcadas() else "Marcar todas")
-
-    def _alternar_todas(self) -> None:
-        """Marca todas; se já estão todas marcadas, desmarca todas. Só a tela, nada no Windows."""
-        estado = Qt.CheckState.Unchecked if self._todas_marcadas() else Qt.CheckState.Checked
-        self.arvore.blockSignals(True)
-        try:
-            for item in self.itens.values():
-                item.setCheckState(0, estado)
-        finally:
-            self.arvore.blockSignals(False)
-        self._atualizar_marcar_todas()
-
     def _falhou(self, motivo: str) -> None:
         self.estado.setText(f"Falhou: {motivo}")
         self._fim()
@@ -353,7 +336,7 @@ class PainelPoliticas(QWidget):
         for b in altera:
             b.setEnabled(pode)
         self.atualizar.setEnabled(not ocupado)
-        self.b_marcar_todas.setEnabled(not ocupado)  # só marca na tela: vale sem administrador
+        self.marcar_politicas.setEnabled(not ocupado)  # só marca na tela: vale sem admin
         if not self.admin:
             for b in altera:
                 b.setToolTip("Precisa de administrador.")

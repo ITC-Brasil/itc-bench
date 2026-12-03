@@ -132,7 +132,7 @@ def test_operacoes_aplicar_e_desfazer(monkeypatch: pytest.MonkeyPatch, tmp_path:
     ops = pp.operacoes("aplicar", img, "ajustar")
     assert [(o["nome"], o["dado"], o["acao"]) for o in ops] == [
         ("Wallpaper", str(img), "gravar"),
-        ("WallpaperStyle", "6", "gravar"),
+        ("WallpaperStyle", "3", "gravar"),
     ]
     desfazer = pp.operacoes("desfazer")
     assert {(o["nome"], o["acao"]) for o in desfazer} == {
@@ -142,7 +142,8 @@ def test_operacoes_aplicar_e_desfazer(monkeypatch: pytest.MonkeyPatch, tmp_path:
     with pytest.raises(ValueError):
         pp.operacoes("aplicar", Path("C:\\outro") / img.name)
     with pytest.raises(ValueError):
-        pp.operacoes("aplicar", img, "lado_a_lado")
+        pp.operacoes("aplicar", img, "mosaico")
+    assert pp.operacoes("aplicar", img, "lado_a_lado")[1]["dado"] == "1"
 
 
 def test_aplicar_por_alvo_sem_caminho_no_log(
@@ -209,7 +210,7 @@ def test_estado(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     atual = tmp_path / ("a" * 64 + ".png")
     outra = tmp_path / ("b" * 64 + ".jpg")
 
-    def lidos(img: str | None, estilo: str | None = "10") -> dict[str, Any]:
+    def lidos(img: str | None, estilo: str | None = "4") -> dict[str, Any]:
         return {
             "ok": True,
             "valores": {f"{pp.CHAVE}|Wallpaper": img, f"{pp.CHAVE}|WallpaperStyle": estilo},
@@ -219,6 +220,8 @@ def test_estado(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert pp.estado(lidos(str(outra)), atual).estado == "outra_imagem"
     assert pp.estado(lidos("C:\\fora.jpg"), atual).estado == "diferente"
     assert pp.estado(lidos(None, None), atual).estado == "nao_aplicado"
+    # Escala antiga (10/6/22, antes do ADR-084): imagem aplicada, estilo não reconhecido.
+    assert pp.estado(lidos(str(atual), "10"), atual) == pp.Situacao("aplicado", None)
     assert pp.estado(None, atual).estado == "sem_acesso"
 
 
@@ -278,7 +281,7 @@ def test_trecho_aparencia_recusa_valor_e_caminho_fora() -> None:
                 "chave": pp.CHAVE,
                 "nome": "WallpaperStyle",
                 "tipo": "sz",
-                "dado": "5",
+                "dado": "10",  # escala antiga (Control Panel), fora da política
                 "acao": "gravar",
             }
         ]
@@ -300,14 +303,14 @@ def test_trecho_aparencia_recusa_valor_e_caminho_fora() -> None:
                 "chave": pp.CHAVE,
                 "nome": "WallpaperStyle",
                 "tipo": "sz",
-                "dado": "22",
+                "dado": "5",
                 "acao": "gravar",
             }
         ]
         r = rodar(ok)
         assert r.ok and "OK|papel" in r.saida, (r.saida, r.erros)
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, f"{raiz}\\{pp.CHAVE}") as k:
-            assert winreg.QueryValueEx(k, "WallpaperStyle") == ("22", winreg.REG_SZ)
+            assert winreg.QueryValueEx(k, "WallpaperStyle") == ("5", winreg.REG_SZ)
     finally:
         executor.powershell(
             f"[Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('{raiz}', $false)"

@@ -30,7 +30,7 @@ from itc_bench.servicos import contas, etapas, identificacao, perfis, retomada
 from itc_bench.servicos import preparacao as prep
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.ui import contas as ui_contas
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import marcar, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -302,15 +302,9 @@ class PainelPreparacao(QWidget):
         self.lista.setRootIsDecorated(False)
         self.lista.itemChanged.connect(lambda *_: self._ocupar(self.ocupado))
         coluna_etapas.addWidget(self.lista, 1)
-        marcar_etapas = QHBoxLayout()
-        self.b_etapas_todas = QPushButton("Marcar todas")
-        self.b_etapas_todas.clicked.connect(lambda: self._marcar_etapas(True))
-        self.b_etapas_nenhuma = QPushButton("Desmarcar todas")
-        self.b_etapas_nenhuma.clicked.connect(lambda: self._marcar_etapas(False))
-        marcar_etapas.addWidget(self.b_etapas_todas)
-        marcar_etapas.addWidget(self.b_etapas_nenhuma)
-        marcar_etapas.addStretch()
-        coluna_etapas.addLayout(marcar_etapas)
+        marcar_etapas = marcar.botoes(lambda: marcar.da_arvore(self.lista), plural="todas")
+        self.b_etapas_todas, self.b_etapas_nenhuma = marcar_etapas.sim, marcar_etapas.nao
+        coluna_etapas.addWidget(marcar_etapas)
 
         self.painel_alunos = QWidget()
         self.painel_alunos.setMaximumWidth(320)
@@ -319,14 +313,9 @@ class PainelPreparacao(QWidget):
         alunos.addWidget(_rotulo("Contas locais"))
         self.alunos = QListWidget()
         alunos.addWidget(self.alunos, 1)
-        marcar_contas = QHBoxLayout()
-        self.b_contas_todas = QPushButton("Marcar todas")
-        self.b_contas_todas.clicked.connect(lambda: self._marcar_contas(True))
-        self.b_contas_nenhuma = QPushButton("Desmarcar todas")
-        self.b_contas_nenhuma.clicked.connect(lambda: self._marcar_contas(False))
-        marcar_contas.addWidget(self.b_contas_todas)
-        marcar_contas.addWidget(self.b_contas_nenhuma)
-        alunos.addLayout(marcar_contas)
+        marcar_contas = marcar.botoes(lambda: marcar.da_lista(self.alunos), plural="todas")
+        self.b_contas_todas, self.b_contas_nenhuma = marcar_contas.sim, marcar_contas.nao
+        alunos.addWidget(marcar_contas)
         acoes_contas = QHBoxLayout()
         self.b_atualizar = QPushButton("Atualizar")
         self.b_atualizar.clicked.connect(lambda: self._carregar_alunos())
@@ -619,24 +608,6 @@ class PainelPreparacao(QWidget):
                 self.leitura.emit()
 
         tarefa.iniciar(ler, recebeu, falhou)
-
-    def _marcar_etapas(self, sim: bool) -> None:
-        estado = Qt.CheckState.Checked if sim else Qt.CheckState.Unchecked
-        self.lista.blockSignals(True)
-        for i in range(self.lista.topLevelItemCount()):
-            item = self.lista.topLevelItem(i)
-            if item is not None:
-                item.setCheckState(0, estado)
-        self.lista.blockSignals(False)
-        self._ocupar(self.ocupado)
-
-    def _marcar_contas(self, sim: bool) -> None:
-        """Só nas contas que podem ser alvo: as bloqueadas continuam sem marcar."""
-        estado = Qt.CheckState.Checked if sim else Qt.CheckState.Unchecked
-        for i in range(self.alunos.count()):
-            item = self.alunos.item(i)
-            if item is not None and item.data(Qt.ItemDataRole.UserRole):
-                item.setCheckState(estado)
 
     def _encerrar(self) -> None:
         """Encerrar sessões (ADR-036), com o diálogo da tela Contas; depois relê as contas."""

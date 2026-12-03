@@ -64,6 +64,10 @@ A tela Ajuda separa cada `AJUDA*` em seções sozinha. Para isso, o texto segue 
   direito do topo, por último (ADR-040); ações da tela no painel (primária por último).
 - Tabelas com coluna de situação em selo colorido (feito, pendente, não iniciado, atenção, crítico).
 - Log ao vivo em fonte mono com horário.
+- Toda lista com caixas de marcar tem **Marcar todos** e **Desmarcar todos** (ou "todas"), nessa
+  ordem, numa linha própria logo abaixo da lista e alinhados à esquerda (ADR-085,
+  `ui/marcar.py`, sempre `marcar.botoes`): mudam só o que dá para marcar com o
+  mouse (visível, ativo e com caixa) e nada no Windows.
 
 ## Cartão com indicador (ADR-073)
 

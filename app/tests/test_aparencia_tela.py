@@ -230,7 +230,8 @@ def test_papel_previa_posiciona_por_estilo(qtbot):
     esperado = {
         "preencher": (320, 320),  # corta: cobre a largura
         "ajustar": (180, 180),  # cabe inteira: limitada pela altura
-        "estender": (320, 180),
+        "ampliar": (320, 180),  # deforma para caber
+        "estender": (320, 320),  # Span num monitor só: como preencher
         "centralizar": (160, 90),  # 960x540 numa tela de 1920x1080 = metade
     }
     for estilo, (w, h) in esperado.items():
@@ -238,6 +239,24 @@ def test_papel_previa_posiciona_por_estilo(qtbot):
         r = previa.destino(tela_16x9, quadrada)
         assert (round(r.width()), round(r.height())) == (w, h), estilo
         assert round(r.center().x()) == 160 and round(r.center().y()) == 90, estilo
+    previa.estilo = "lado_a_lado"  # primeira cópia no canto, no tamanho real
+    r = previa.destino(tela_16x9, quadrada)
+    assert (round(r.left()), round(r.top()), round(r.width()), round(r.height())) == (
+        round(tela_16x9.left()),
+        round(tela_16x9.top()),
+        160,
+        90,
+    )
+    # Mesma lista e ordem das Configurações do Windows (Desktop.admx).
+    assert list(pp.ROTULO_ESTILO.values()) == [
+        "Preencher",
+        "Ajustar",
+        "Ampliar",
+        "Lado a lado",
+        "Centralizar",
+        "Estender",
+    ]
+    assert [pp.ESTILOS[k] for k in pp.ROTULO_ESTILO] == ["4", "3", "2", "1", "0", "5"]
 
 
 def test_tela_aceita_a_conta_que_roda_o_bench(qtbot, monkeypatch):
