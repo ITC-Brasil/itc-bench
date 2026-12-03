@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from itc_bench.servicos import inicializacao as ini
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -33,7 +33,8 @@ AJUDA = (
     "agendadas de logon ou boot. A coluna Onde diz se vale para todas as contas ou para uma só. "
     "O resto (drivers, Office, atualizadores e o que já está desligado) não aparece.\n"
     "1. A leitura é feita ao abrir a tela; Ler de novo repete.\n"
-    "2. Todos vêm marcados. Desmarque o que a escola usa (por exemplo, OneDrive).\n"
+    "2. Todos vêm marcados. Desmarque o que a escola usa (por exemplo, OneDrive). Marcar "
+    "todos e Desmarcar todos mudam a lista inteira.\n"
     "3. Desligar marcados pede confirmação e desliga do mesmo jeito que o Gerenciador de "
     "Tarefas: o item fica Desligado e volta a qualquer hora em Gerenciador de Tarefas › "
     "Aplicativos de inicialização (tarefas agendadas: Agendador de Tarefas › Habilitar).\n"
@@ -91,6 +92,7 @@ class PainelInicializacao(QWidget):
         self.arvore.setRootIsDecorated(False)
         self.arvore.itemChanged.connect(lambda *_: self._ocupar(self.ocupado))
         vp.addWidget(self.arvore, 1)
+        vp.addWidget(marcar.botoes(lambda: marcar.da_arvore(self.arvore)))
         acoes = QHBoxLayout()
         self.b_ler = QPushButton("Ler de novo")
         self.b_ler.clicked.connect(self.ler)

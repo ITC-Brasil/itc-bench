@@ -36,7 +36,7 @@ from itc_bench.servicos import contas
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.contas import Conta, Feito, Lista
 from itc_bench.servicos.executor import Sensivel
-from itc_bench.ui import tarefa
+from itc_bench.ui import marcar, tarefa
 from itc_bench.ui import texto as txt
 
 AJUDA = (
@@ -75,7 +75,8 @@ AJUDA = (
     "\n"
     "Encerrar sessões\n"
     "Encerrar sessões… lista as contas com sessão aberta no Windows (funciona também no "
-    "Windows Home). Marque quais encerrar e confirme: o que estiver aberto e não salvo nelas "
+    "Windows Home). Marque quais encerrar (ou Marcar todas) e confirme: o que estiver "
+    "aberto e não salvo nelas "
     "é perdido. A sessão em que o Bench está rodando nunca é encerrada.\n"
     "\n"
     "Conta Suporte e ações em lote\n"
@@ -193,6 +194,7 @@ class EscolherSessoes(QDialog):
             self.lista.addItem(item)
         self.lista.itemChanged.connect(lambda _: self._liberar())
         v.addWidget(self.lista)
+        v.addWidget(marcar.botoes(lambda: marcar.da_lista(self.lista), plural="todas"))
         self.botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )

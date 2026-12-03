@@ -94,30 +94,23 @@ def marcadas(p):
 
 
 def test_marcar_e_desmarcar_todas(qtbot, monkeypatch):
+    """Padrão do ADR-085: dois botões fixos, Marcar todas e Desmarcar todas."""
     p = painel(qtbot, monkeypatch)
     todas = {x.id for x in p.catalogo}
-    assert marcadas(p) == set() and p.b_marcar_todas.text() == "Marcar todas"
+    assert p.b_marcar_todas.text() == "Marcar todas"
+    assert p.b_desmarcar_todas.text() == "Desmarcar todas"
+    assert marcadas(p) == set()
     p.b_marcar_todas.click()
-    assert marcadas(p) == todas and p.b_marcar_todas.text() == "Desmarcar todas"
-    p.b_marcar_todas.click()
-    assert marcadas(p) == set() and p.b_marcar_todas.text() == "Marcar todas"
+    assert marcadas(p) == todas
+    p.b_desmarcar_todas.click()
+    assert marcadas(p) == set()
 
 
 def test_marcar_todas_com_algumas_marcadas_marca_o_resto(qtbot, monkeypatch):
     p = painel(qtbot, monkeypatch)
     p.itens["cmd"].setCheckState(0, Qt.CheckState.Checked)
-    assert p.b_marcar_todas.text() == "Marcar todas"
     p.b_marcar_todas.click()
     assert marcadas(p) == {x.id for x in p.catalogo}
-
-
-def test_marcar_todas_acompanha_marcacao_manual(qtbot, monkeypatch):
-    p = painel(qtbot, monkeypatch)
-    for item in p.itens.values():
-        item.setCheckState(0, Qt.CheckState.Checked)
-    assert p.b_marcar_todas.text() == "Desmarcar todas"
-    p.itens["cmd"].setCheckState(0, Qt.CheckState.Unchecked)
-    assert p.b_marcar_todas.text() == "Marcar todas"
 
 
 def test_marcacao_sobrevive_a_releitura(qtbot, monkeypatch):
@@ -125,7 +118,6 @@ def test_marcacao_sobrevive_a_releitura(qtbot, monkeypatch):
     p.b_marcar_todas.click()
     p._recebeu((ALVOS, leitura(), False))
     assert marcadas(p) == {x.id for x in p.catalogo}
-    assert p.b_marcar_todas.text() == "Desmarcar todas"
 
 
 def test_marcar_todas_vale_sem_admin_e_desativar_nao(qtbot, monkeypatch):

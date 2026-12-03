@@ -2,6 +2,11 @@
 
 ## ESTADO ATUAL
 
+- **03/12/2026: branch `feat/marcar-todos`, saindo da `develop`.** **Marcar todos** e
+  **Desmarcar todos** em toda lista com caixas de marcar (ADR-085, `ui/marcar.py`): Aparência,
+  Encerrar sessões, Identificação, Inicialização, Limpeza, Programas, Remover programas e Wi-Fi.
+  Só o que dá para marcar com o mouse; nada no Windows. Roteiro 10.38. Próximo passo: roteiro 10.38 na
+  máquina real.
 - **03/12/2026: branch `fix/papel-estilo-politica`, saindo da `develop`.** `WallpaperStyle` do papel
   de parede na escala da política do Windows (ADR-084, `Desktop.admx`), com a lista e a ordem das
   Configurações: Preencher 4, Ajustar 3, Ampliar 2, Lado a lado 1, Centralizar 0, Estender 5 (antes
