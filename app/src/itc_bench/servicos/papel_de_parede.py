@@ -24,7 +24,8 @@ CHAVE = "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System"
 EXTENSOES = (".jpg", ".jpeg", ".png")
 TETO = 20 * 1024 * 1024
 MINIMO, MAXIMO = (640, 480), (7680, 4320)
-ESTILOS = {"preencher": "10", "ajustar": "6", "estender": "22", "centralizar": "0"}
+# Escala da política (Desktop.admx, ADR-084): 4 preencher, 3 ajustar, 2 ampliar, 0 centralizar.
+ESTILOS = {"preencher": "4", "ajustar": "3", "estender": "2", "centralizar": "0"}
 ROTULO_ESTILO = {
     "preencher": "Preencher",
     "ajustar": "Ajustar",

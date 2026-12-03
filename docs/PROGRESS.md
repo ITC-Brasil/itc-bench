@@ -2,6 +2,10 @@
 
 ## ESTADO ATUAL
 
+- **03/12/2026: branch `fix/papel-estilo-politica`, saindo da `develop`.** `WallpaperStyle` do papel
+  de parede na escala da política do Windows (ADR-084, `Desktop.admx`): Preencher 4, Ajustar 3,
+  Estender 2, Centralizar 0 (antes 10/6/22/0, escala de `Control Panel\Desktop`). Contas aplicadas
+  antes precisam de Aplicar de novo. Roteiro 10.37. Próximo passo: roteiro na máquina real.
 - **23/11/2026: branch `feat/organizar-icones`, saindo da `develop`; entra na v0.22.0 refeita.** Caixa **Organizar os
   ícones da Área de Trabalho** (marcada) na Limpeza de contas e na Manutenção, etapa 1
   (ADR-083): liga Organizar automaticamente e Alinhar à grade nas contas limpas. Roteiro 10.36.
