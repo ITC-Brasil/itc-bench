@@ -24,13 +24,23 @@ CHAVE = "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System"
 EXTENSOES = (".jpg", ".jpeg", ".png")
 TETO = 20 * 1024 * 1024
 MINIMO, MAXIMO = (640, 480), (7680, 4320)
-# Escala da política (Desktop.admx, ADR-084): 4 preencher, 3 ajustar, 2 ampliar, 0 centralizar.
-ESTILOS = {"preencher": "4", "ajustar": "3", "estender": "2", "centralizar": "0"}
+# Escala da política (Desktop.admx, ADR-084), na ordem e com os nomes das Configurações do
+# Windows: 4 preencher, 3 ajustar, 2 ampliar, 1 lado a lado, 0 centralizar, 5 estender (Span).
+ESTILOS = {
+    "preencher": "4",
+    "ajustar": "3",
+    "ampliar": "2",
+    "lado_a_lado": "1",
+    "centralizar": "0",
+    "estender": "5",
+}
 ROTULO_ESTILO = {
     "preencher": "Preencher",
     "ajustar": "Ajustar",
-    "estender": "Estender",
+    "ampliar": "Ampliar",
+    "lado_a_lado": "Lado a lado",
     "centralizar": "Centralizar",
+    "estender": "Estender",
 }
 Estado = Literal["aplicado", "outra_imagem", "diferente", "nao_aplicado", "nao_lida", "sem_acesso"]
 ROTULO_ESTADO: dict[Estado, str] = {

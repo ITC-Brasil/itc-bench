@@ -1428,7 +1428,7 @@ Desenho proposto e aprovado com ajustes em `.conversa/` em 06/11/2026.
    - **Validação:** até 20 MB, assinatura de bytes (JPEG/PNG) igual à extensão, dimensões do
      cabeçalho entre 640×480 e 7680×4320.
    - **Aplicação:** `...\Policies\System\Wallpaper` e `WallpaperStyle` (Preencher `4`, Ajustar
-     `3`, Estender `2`, Centralizar `0`; escala da política, ADR-084) por alvo, pelo hive do 11 (contas e Contas futuras,
+     `3`, Ampliar `2`, Lado a lado `1`, Centralizar `0`, Estender `5`; escala da política, ADR-084) por alvo, pelo hive do 11 (contas e Contas futuras,
      mesmas recusas). Vale no próximo logon. Desfazer apaga só esses dois valores, nunca a chave.
    - **Única exceção ao "valor fixo" do ADR-021:** o caminho da imagem não é fixo no código. O
      único produtor é `papel_de_parede.caminho()`, a partir do SHA-256 do cadastro; o trecho só
@@ -3979,9 +3979,11 @@ outra lista: 0 Centralizar, 1 Lado a lado, 2 Ampliar, 3 Ajustar, 4 Preencher, 5 
 dela, o resultado depende de como o Windows trata um valor não documentado.
 
 **Decision**
-1. `papel_de_parede.ESTILOS`: Preencher `4`, Ajustar `3`, Estender `2` (Ampliar: deforma para
-   caber, como a prévia e a ajuda já descreviam), Centralizar `0`. Os nomes na tela não mudam.
-2. `escrever.ps1` só aceita `0`, `2`, `3` e `4` em `WallpaperStyle`.
+1. `papel_de_parede.ESTILOS` com a mesma lista, nomes e ordem do "Escolha um ajuste" das
+   Configurações do Windows: Preencher `4`, Ajustar `3`, Ampliar `2`, Lado a lado `1`,
+   Centralizar `0`, Estender `5` (Span). Ampliar e Lado a lado são novos; Estender deixa de ser
+   "deformar" (isso é Ampliar). A prévia desenha os seis.
+2. `escrever.ps1` só aceita `0` a `5` em `WallpaperStyle`.
 3. Conta com o valor antigo aparece como aplicada, sem estilo reconhecido; aplicar de novo
    grava o valor da escala nova.
 

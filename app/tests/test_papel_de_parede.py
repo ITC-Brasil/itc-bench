@@ -142,7 +142,8 @@ def test_operacoes_aplicar_e_desfazer(monkeypatch: pytest.MonkeyPatch, tmp_path:
     with pytest.raises(ValueError):
         pp.operacoes("aplicar", Path("C:\\outro") / img.name)
     with pytest.raises(ValueError):
-        pp.operacoes("aplicar", img, "lado_a_lado")
+        pp.operacoes("aplicar", img, "mosaico")
+    assert pp.operacoes("aplicar", img, "lado_a_lado")[1]["dado"] == "1"
 
 
 def test_aplicar_por_alvo_sem_caminho_no_log(
@@ -280,7 +281,7 @@ def test_trecho_aparencia_recusa_valor_e_caminho_fora() -> None:
                 "chave": pp.CHAVE,
                 "nome": "WallpaperStyle",
                 "tipo": "sz",
-                "dado": "5",
+                "dado": "10",  # escala antiga (Control Panel), fora da política
                 "acao": "gravar",
             }
         ]
@@ -302,14 +303,14 @@ def test_trecho_aparencia_recusa_valor_e_caminho_fora() -> None:
                 "chave": pp.CHAVE,
                 "nome": "WallpaperStyle",
                 "tipo": "sz",
-                "dado": "2",
+                "dado": "5",
                 "acao": "gravar",
             }
         ]
         r = rodar(ok)
         assert r.ok and "OK|papel" in r.saida, (r.saida, r.erros)
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, f"{raiz}\\{pp.CHAVE}") as k:
-            assert winreg.QueryValueEx(k, "WallpaperStyle") == ("2", winreg.REG_SZ)
+            assert winreg.QueryValueEx(k, "WallpaperStyle") == ("5", winreg.REG_SZ)
     finally:
         executor.powershell(
             f"[Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('{raiz}', $false)"
