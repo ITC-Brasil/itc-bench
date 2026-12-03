@@ -63,13 +63,18 @@ AJUDA_TELA = (
     "arquivo… sem rede: o Bench "
     "copia e confere o SHA-256 com o cadastro, quando houver) e grava a política de papel de "
     "parede.\n"
-    "3. Desfazer apaga a política; a conta volta ao papel de parede dela.\n\n"
+    "3. Desfazer apaga a política; a conta volta ao papel de parede dela.\n"
+    "Conta que recebeu o papel de parede antes da versão atual: aplique de novo para o estilo "
+    "seguir a escala da política do Windows.\n\n"
     "A imagem fica numa pasta do Bench que o aluno lê, mas não altera. Aceita JPG e PNG, até "
     "20 MB, de 640x480 a 7680x4320.\n\n"
     "Prévia\n"
-    "O monitor da tela mostra a imagem no estilo escolhido: Preencher corta as sobras, Ajustar "
-    "mostra a imagem inteira com faixas pretas, Estender deforma para caber e Centralizar usa o "
-    "tamanho real da imagem. Se a imagem ainda não foi baixada, use Baixar e ver a imagem: o "
+    "Os estilos são os mesmos das Configurações do Windows, na mesma ordem. O monitor da tela "
+    "mostra a imagem no estilo escolhido: Preencher corta as sobras, Ajustar mostra a imagem "
+    "inteira com faixas pretas, Ampliar deforma para caber, Lado a lado repete a imagem no "
+    "tamanho real, Centralizar usa o tamanho real no meio e Estender passa uma imagem só por "
+    "todos os monitores (com um monitor, fica igual a Preencher). Se a imagem ainda não foi "
+    "baixada, use Baixar e ver a imagem: o "
     "Bench baixa e confere, sem aplicar em nenhuma conta. Com Escolher arquivo…, a prévia mostra "
     "o arquivo escolhido.\n\n"
     "Trocou a imagem no cadastro?\n"
@@ -397,16 +402,22 @@ class PreviaPapel(QWidget):
         return QRectF((self.width() - largura) / 2, (self.height() - altura) / 2, largura, altura)
 
     def destino(self, tela: QRectF, imagem: QImage) -> QRectF:
-        """Onde a imagem cai dentro da tela, por estilo (preencher corta, ajustar cabe inteira)."""
+        """Onde a imagem cai dentro da tela, por estilo (preencher corta, ajustar cabe inteira).
+
+        Estender (Span) atravessa os monitores; num monitor só, o Windows mostra como Preencher.
+        Lado a lado devolve a primeira cópia, no canto de cima à esquerda; o resto repete dela.
+        """
         iw, ih = imagem.width(), imagem.height()
-        if self.estilo == "estender":
+        if self.estilo == "ampliar":
             return QRectF(tela)
-        if self.estilo == "centralizar":
+        if self.estilo in ("centralizar", "lado_a_lado"):
             ow, oh = self.original or (iw, ih)
             escala = tela.width() / TELA_REFERENCIA[0]
             w, h = ow * escala, oh * escala
+            if self.estilo == "lado_a_lado":
+                return QRectF(tela.left(), tela.top(), w, h)
         else:
-            fator = (max if self.estilo == "preencher" else min)(
+            fator = (max if self.estilo in ("preencher", "estender") else min)(
                 tela.width() / iw, tela.height() / ih
             )
             w, h = iw * fator, ih * fator
@@ -435,7 +446,17 @@ class PreviaPapel(QWidget):
         else:
             pintor.save()
             pintor.setClipRect(tela)
-            pintor.drawImage(self.destino(tela, self.imagem), self.imagem)
+            alvo = self.destino(tela, self.imagem)
+            if self.estilo == "lado_a_lado" and alvo.width() >= 1 and alvo.height() >= 1:
+                y = alvo.top()
+                while y < tela.bottom():
+                    x = alvo.left()
+                    while x < tela.right():
+                        pintor.drawImage(QRectF(x, y, alvo.width(), alvo.height()), self.imagem)
+                        x += alvo.width()
+                    y += alvo.height()
+            else:
+                pintor.drawImage(alvo, self.imagem)
             pintor.restore()
         pintor.end()
 

@@ -1427,8 +1427,8 @@ Desenho proposto e aprovado com ajustes em `.conversa/` em 06/11/2026.
      pasta e nunca apaga a imagem de linha ativa.
    - **Validação:** até 20 MB, assinatura de bytes (JPEG/PNG) igual à extensão, dimensões do
      cabeçalho entre 640×480 e 7680×4320.
-   - **Aplicação:** `...\Policies\System\Wallpaper` e `WallpaperStyle` (Preencher `10`, Ajustar
-     `6`, Estender `22`, Centralizar `0`) por alvo, pelo hive do 11 (contas e Contas futuras,
+   - **Aplicação:** `...\Policies\System\Wallpaper` e `WallpaperStyle` (Preencher `4`, Ajustar
+     `3`, Ampliar `2`, Lado a lado `1`, Centralizar `0`, Estender `5`; escala da política, ADR-084) por alvo, pelo hive do 11 (contas e Contas futuras,
      mesmas recusas). Vale no próximo logon. Desfazer apaga só esses dois valores, nunca a chave.
    - **Única exceção ao "valor fixo" do ADR-021:** o caminho da imagem não é fixo no código. O
      único produtor é `papel_de_parede.caminho()`, a partir do SHA-256 do cadastro; o trecho só
@@ -3965,3 +3965,28 @@ responsável pediu uma opção para organizá-los sozinho.
 
 **Consequences**
 - Vale na próxima vez que a conta entrar. Roteiro de máquina real 10.36.
+
+## ADR-084 — Estilos do papel de parede na escala da política do Windows
+
+**Status:** Accepted — 03/12/2026
+**Module:** 12 (revisa o item "Aplicação" do ADR-022)
+
+**Context**
+O ADR-022 gravava `WallpaperStyle` em `...\Policies\System` com 10 (Preencher), 6 (Ajustar),
+22 (Estender) e 0 (Centralizar). Essa é a escala de `Control Panel\Desktop`. A política
+"Papel de parede da área de trabalho" (`C:\Windows\PolicyDefinitions\Desktop.admx`) define
+outra lista: 0 Centralizar, 1 Lado a lado, 2 Ampliar, 3 Ajustar, 4 Preencher, 5 Span. Fora
+dela, o resultado depende de como o Windows trata um valor não documentado.
+
+**Decision**
+1. `papel_de_parede.ESTILOS` com a mesma lista, nomes e ordem do "Escolha um ajuste" das
+   Configurações do Windows: Preencher `4`, Ajustar `3`, Ampliar `2`, Lado a lado `1`,
+   Centralizar `0`, Estender `5` (Span). Ampliar e Lado a lado são novos; Estender deixa de ser
+   "deformar" (isso é Ampliar). A prévia desenha os seis.
+2. `escrever.ps1` só aceita `0` a `5` em `WallpaperStyle`.
+3. Conta com o valor antigo aparece como aplicada, sem estilo reconhecido; aplicar de novo
+   grava o valor da escala nova.
+
+**Consequences**
+- Contas que já receberam o papel de parede pelo Bench precisam de Aplicar de novo para o
+  estilo valer como o documentado. Roteiro de máquina real 10.37.
