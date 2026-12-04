@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import instaladores, remoto
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import tarefa
+from itc_bench.ui import animacao, tarefa
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA = (
@@ -323,6 +323,9 @@ class PainelRemoto(QWidget):
         self.carregar()
 
     def _aviso(self, texto: str, *, erro: bool = True) -> None:
+        if not erro:  # sucesso: aviso que some sozinho (ADR-087)
+            animacao.avisar(self, texto)
+            return
         caixa = QMessageBox(
             QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
             "Acesso remoto",

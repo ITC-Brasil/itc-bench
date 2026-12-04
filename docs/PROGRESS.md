@@ -2,6 +2,10 @@
 
 ## ESTADO ATUAL
 
+- **03/12/2026: branch `feat/animacoes`, saindo de `feat/inicio-topo-padrao`.** Animações curtas
+  (ADR-087): troca de tela suave e anéis e barras do Início crescendo, desligadas com "Efeitos de
+  animação" do Windows desligado. Roteiro 10.40. Próximo passo: o responsável testa; depois
+  indicador de leitura e aviso de resultado.
 - **03/12/2026: branch `feat/inicio-topo-padrao`, saindo da `develop`.** O Início passa a usar o
   topo padrão das telas (ADR-086): trilha, título, "Lido às", Atualizar e o "?" de 20 px.
   Roteiro 10.39. Próximo passo: conferir na máquina e PR para `develop`.

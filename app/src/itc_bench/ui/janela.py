@@ -45,7 +45,7 @@ from itc_bench.servicos.executor import Sensivel
 from itc_bench.servicos.fila import Fila, Reenvio, reenviar
 from itc_bench.servicos.login import Entrada
 from itc_bench.servicos.offline import Cofre
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import animacao, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.ajuda import TEXTOS, PainelAjuda
 from itc_bench.ui.aparencia import (
@@ -136,6 +136,7 @@ class PopupAjuda(QWidget):
         self.setGeometry(self._pai.rect())
         self.show()
         self.raise_()
+        animacao.aparecer(self, 140)  # ADR-087
 
 
 class Tela(QWidget):
@@ -186,6 +187,9 @@ class Tela(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(topo)
+        self.atividade = animacao.BarraAtividade()  # ADR-087
+        tarefa.monitor.ativas.connect(self.atividade.definir)
+        layout.addWidget(self.atividade)
         # O conteúdo rola quando não cabe (768p, VM, escala alta): sem isso o Qt espreme os
         # controles abaixo do mínimo e eles se sobrepõem. Com espaço, ocupa a área toda, como antes.
         conteudo = QWidget()
@@ -222,8 +226,8 @@ class Tela(QWidget):
     def _alternar_ajuda(self, ligado: bool) -> None:
         if ligado:
             self.ajuda.mostrar()
-        else:
-            self.ajuda.hide()
+        elif self.ajuda.isVisible():
+            animacao.sumir(self.ajuda, 120, self.ajuda.hide)  # ADR-087
 
     def eventFilter(self, objeto: QObject, evento: QEvent) -> bool:
         if objeto is self.ajuda and evento.type() == QEvent.Type.Hide:
@@ -255,6 +259,7 @@ class Janela(QMainWindow):
         # Cache dos cadastros (ADR-014): sem administrador, só em memória.
         self.armazem = armazem or Armazem(None)
         self.cadastros: Cadastros | None = self.armazem.carregar()
+        self._criticos_antes = 0  # alertas críticos da leitura anterior (pulso, ADR-087)
         self.cadastros_offline = False
         self.sem_central = False  # última sincronização: API no ar, NocoDB fora (503)
         self.motivo_central = ""  # TA-ADR-040: tabela e erro do 503, para o aviso
@@ -440,7 +445,7 @@ class Janela(QMainWindow):
         """Claro ou escuro (ADR-037): troca na hora e grava nas preferências do usuário."""
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            tema.trocar(app, modo)
+            animacao.trocar_suave(self, lambda: tema.trocar(app, modo))  # ADR-087
         try:
             preferencias.gravar_modo(modo)
         except (OSError, ValueError) as erro:
@@ -754,7 +759,10 @@ class Janela(QMainWindow):
 
     def abrir(self, chave: str) -> None:
         self.nav[chave].setChecked(True)
-        self.pilha.setCurrentWidget(self.telas[chave])
+        tela = self.telas[chave]
+        if self.pilha.currentWidget() is not tela:
+            self.pilha.setCurrentWidget(tela)
+            animacao.aparecer(tela)  # ADR-087
 
     def _item(self, grupo: str, item: Item) -> QPushButton:
         tela = Tela(grupo, item)
@@ -762,6 +770,7 @@ class Janela(QMainWindow):
         self.pilha.addWidget(tela)
         botao = QPushButton(item.titulo)
         botao.setObjectName("nav")
+        animacao.HoverSuave(botao, "#242424")  # ADR-087; mesma cor do #nav:hover do tema
         botao.setCheckable(True)
         botao.setIconSize(QSize(16, 16))
         botao.setIcon(tema.icone_nav(item.chave))
@@ -864,6 +873,13 @@ class Janela(QMainWindow):
         ):
             self._trocar(chave, painel)
         self.telas["inicio"].cabecalho_proprio()
+        # ADR-087: o botão clicado mostra "…" enquanto a tarefa dele roda.
+        self.botao_ocupado = animacao.BotaoOcupado()
+        self.botao_ocupado.setParent(self)  # some junto com a janela
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.focusChanged.connect(self.botao_ocupado.focou)
+        tarefa.monitor.ativas.connect(self.botao_ocupado.ativas)
         self.telas["inicio"].acoes_topo(self.inicio.estado, self.inicio.atualizar)
         for chave, tela in self.telas.items():
             tela.ajuda.texto.setText(TEXTOS.get(chave, TEXTO_AJUDA))
@@ -928,6 +944,9 @@ class Janela(QMainWindow):
         self.nav["prep"].setText(f"Configuração  {selo}")
 
     def _selo_alertas(self, criticos: int) -> None:
+        if criticos and not self._criticos_antes:  # alerta novo: o item pulsa (ADR-087)
+            animacao.pulsar(self.nav["inicio"], tema.atual().err)
+        self._criticos_antes = criticos
         self.nav["inicio"].setText(f"Início  ⛔ {criticos}" if criticos else "Início")
         self.nav["inicio"].setToolTip(
             txt.dica(f"{criticos} alerta(s) crítico(s)" if criticos else "")

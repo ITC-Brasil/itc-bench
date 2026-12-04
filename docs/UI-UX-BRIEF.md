@@ -63,6 +63,11 @@ A tela Ajuda separa cada `AJUDA*` em seções sozinha. Para isso, o texto segue 
 - Área principal: trilha (`Grupo › Tela`) e título no topo de 80 px; "?" redondo no canto
   direito do topo, por último (ADR-040); ações da tela no painel (primária por último). O Início
   usa o mesmo topo (ADR-086), com "Lido às" e Atualizar antes do "?".
+- Animações curtas (ADR-087, `ui/animacao.py`): a tela aparece suave ao trocar (160 ms) e os
+  anéis e barras crescem até o valor (600 ms). Com "Efeitos de animação" desligado no Windows,
+  nada anima. Nenhuma animação bloqueia clique. Linha ciano de 3 px sob o topo enquanto há
+  tarefa em segundo plano; sucesso de Aplicar aparece no canto de baixo e some sozinho, erro
+  continua em caixa.
 - Tabelas com coluna de situação em selo colorido (feito, pendente, não iniciado, atenção, crítico).
 - Log ao vivo em fonte mono com horário.
 - Toda lista com caixas de marcar tem **Marcar todos** e **Desmarcar todos** (ou "todas"), nessa

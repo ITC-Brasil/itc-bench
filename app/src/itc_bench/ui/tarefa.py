@@ -20,6 +20,24 @@ class Sinais(QObject):
     falhou = Signal(str)
 
 
+class Monitor(QObject):
+    """Quantas tarefas estão rodando: a barra de atividade do topo acompanha (ADR-087)."""
+
+    ativas = Signal(int)
+
+
+monitor = Monitor()
+
+
+def _mudou() -> None:
+    monitor.ativas.emit(len(_ativas))
+
+
+def _terminou(tarefa: "Tarefa") -> None:
+    _ativas.discard(tarefa)
+    _mudou()
+
+
 class Tarefa(QRunnable):
     def __init__(self, funcao: Callable[[], Any]) -> None:
         super().__init__()
@@ -59,6 +77,7 @@ def iniciar(
     _ativas.add(tarefa)
     tarefa.sinais.concluido.connect(ao_concluir)
     tarefa.sinais.falhou.connect(ao_falhar)
-    tarefa.sinais.concluido.connect(lambda _: _ativas.discard(tarefa))
-    tarefa.sinais.falhou.connect(lambda _: _ativas.discard(tarefa))
+    tarefa.sinais.concluido.connect(lambda _: _terminou(tarefa))
+    tarefa.sinais.falhou.connect(lambda _: _terminou(tarefa))
+    _mudou()
     QThreadPool.globalInstance().start(tarefa)

@@ -31,7 +31,7 @@ from itc_bench.servicos import desinstalar as des
 from itc_bench.servicos import instaladores, mcafee, perfis
 from itc_bench.servicos import programas as pg
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import animacao, marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -295,6 +295,10 @@ class _Base(QWidget):
         self.b_cancelar.hide()
         for linha in linhas:
             self._registrar(linha)
+        if not erro and "reinício" not in resumo:  # ADR-087: sucesso some sozinho
+            animacao.avisar(self, "\n".join([resumo, *linhas]))
+            self.carregar()
+            return
         caixa = QMessageBox(
             QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
             self.titulo,

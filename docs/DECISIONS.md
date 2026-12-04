@@ -4037,3 +4037,54 @@ O responsável viu a diferença e pediu o mesmo padrão.
 
 **Consequences**
 - Todas as telas, Início incluído, têm o mesmo topo. Roteiro de máquina real 10.39.
+
+## ADR-087 — Animações curtas na interface
+
+**Status:** Accepted — 03/12/2026
+**Module:** pós-16 (pedido do responsável: deixar o app "menos chato")
+
+**Context**
+As telas trocavam de uma vez e os indicadores do Início já apareciam cheios. O responsável pediu
+animações para o uso ficar mais agradável.
+
+**Decision**
+1. `ui/animacao.py`: `aparecer` (opacidade de 0 a 1 em 160 ms, e o efeito sai no fim) e `Valor`
+   (número que anda até o alvo em 600 ms, curva OutCubic).
+2. Troca de tela pelo menu: a tela nova aparece com `aparecer` (`Janela.abrir`).
+3. Anéis e barras do Início (`ui/indicadores.py`) andam até o valor lido. O valor final vale na
+   hora (`fracao`); só a pintura anda.
+4. **Respeita o Windows:** com "Efeitos de animação" desligado (Acessibilidade › Efeitos
+   visuais), nada anima. `nucleo/efeitos.py` lê a opção por `SystemParametersInfoW`
+   (`SPI_GETCLIENTAREAANIMATION`), uma vez por execução, sem processo e sem gravar nada; falha
+   na leitura conta como ligada.
+5. Nenhuma animação bloqueia clique nem atrasa uma ação.
+6. **Barra de atividade:** linha ciano de 3 px sob o topo de toda tela enquanto houver tarefa
+   em segundo plano (`tarefa.monitor`, que conta as tarefas ativas); sem animação, fica cheia.
+7. **Aviso de sucesso:** em Aparência (Papel de parede, Mouse e teclado, Energia), Políticas,
+   USB e Acesso remoto, o resultado sem erro aparece no canto de baixo da janela e some sozinho
+   (4,5 s; 7 s com mais linhas) ou com um clique, no lugar da caixa com OK. Até 4 linhas; o
+   resto fica no registro da tela. **Erro continua em caixa**, que espera o OK.
+   Também em Contas (sucesso sem aviso) e em Programas e Remover programas (sucesso sem
+   reinício pendente). Identificação continua com as perguntas de reinício.
+8. **Ajuda:** o cartão do "?" aparece suave (140 ms).
+9. **Preparação:** a linha da etapa acende em verde claro quando ela fica feita e apaga devagar
+   (1,2 s).
+10. **Menu lateral:** o fundo do item acende e apaga devagar ao passar o mouse (140 ms), com a
+    mesma cor do `#nav:hover` do tema; o item ativo não muda.
+11. **Saída suave:** o cartão de ajuda (120 ms) e o aviso de sucesso (180 ms) somem com fade.
+12. **Números contando:** os números dos anéis do Início (o primeiro do texto, como o "3" de
+    "3/12") e os de disco livre, bateria e memória contam de 0 até o valor junto com o anel,
+    só quando o valor muda.
+13. **Botão ocupado:** o botão clicado mostra "…" correndo enquanto a tarefa que ele começou roda
+    (tarefa iniciada até 400 ms depois de o botão receber foco, pelo `focusChanged`, sem filtro
+    de eventos no app inteiro). Se a tela trocar o texto do botão, o Bench não mexe mais nele.
+    Menu lateral e "?" ficam de fora.
+15. **Alerta novo:** quando o Início passa a ter alerta crítico, o item Início do menu pulsa em
+    vermelho 3 vezes e para.
+16. **Modo claro/escuro:** ao trocar em Configurações, uma foto da janela cobre a troca e some
+    em 260 ms, sem piscar.
+14. **Testes:** o `conftest.py` desliga as animações; `test_animacao.py` liga de novo.
+
+**Consequences**
+- O técnico não precisa mais clicar OK depois de cada aplicação bem-sucedida.
+- Roteiro de máquina real 10.40.

@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, politicas
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import animacao, marcar, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -454,6 +454,9 @@ class PainelPoliticas(QWidget):
         self.carregar(False)
 
     def _aviso(self, texto: str, *, erro: bool = True) -> None:
+        if not erro:  # sucesso: aviso que some sozinho (ADR-087)
+            animacao.avisar(self, texto)
+            return
         caixa = QMessageBox(
             QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
             "USB" if self.usb else "Políticas",
