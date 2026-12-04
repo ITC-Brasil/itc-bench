@@ -61,7 +61,8 @@ A tela Ajuda separa cada `AJUDA*` em seções sozinha. Para isso, o texto segue 
 - Janela com barra lateral escura (`--ink`), marca no topo, grupos com rótulo em caixa alta,
   rodapé com hostname · usuário e versão.
 - Área principal: trilha (`Grupo › Tela`) e título no topo de 80 px; "?" redondo no canto
-  direito do topo, por último (ADR-040); ações da tela no painel (primária por último).
+  direito do topo, por último (ADR-040); ações da tela no painel (primária por último). O Início
+  usa o mesmo topo (ADR-086), com "Lido às" e Atualizar antes do "?".
 - Tabelas com coluna de situação em selo colorido (feito, pendente, não iniciado, atenção, crítico).
 - Log ao vivo em fonte mono com horário.
 - Toda lista com caixas de marcar tem **Marcar todos** e **Desmarcar todos** (ou "todas"), nessa

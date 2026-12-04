@@ -292,8 +292,6 @@ QTreeView#ajudaIndice::item {{ padding: 5px 4px; }}
                             border-radius: 8px; }}
 #cartao QLabel, #faixa QLabel {{ background: transparent; border: none; }}
 #painelLivre {{ background: transparent; border: none; }}
-#inicioMarca {{ font: 600 11px "{DISPLAY}"; color: {p.destaque}; }}
-#inicioTitulo {{ font: 800 34px "{DISPLAY}"; color: {p.texto}; }}
 #inicioModelo {{ font: 800 28px "{DISPLAY}"; color: {p.texto}; }}
 #inicioCartaoTitulo {{ font: 800 17px "{DISPLAY}"; color: {p.texto}; }}
 #inicioNumero {{ font: 800 24px "{DISPLAY}"; color: {p.texto}; }}
@@ -322,9 +320,6 @@ QTreeView#ajudaIndice::item {{ padding: 5px 4px; }}
 #inicioPendente {{ font: 600 14px "{CORPO}"; color: {p.warn}; }}
 #inicio QPushButton {{ border-radius: 8px; font-size: 14px; padding: 0 16px; min-height: 40px; }}
 #inicio QPushButton#primario {{ min-height: 44px; }}
-#inicio QPushButton#inicioAjuda {{ min-width: 40px; max-width: 40px; min-height: 40px;
-    max-height: 40px; padding: 0; border-radius: 20px; border: 1.5px solid {p.borda_controle};
-    background: transparent; color: {p.mute}; font: 600 16px "{CORPO}"; }}
 #cartaoTitulo, #subtitulo {{ font: 700 13px "{DISPLAY}"; color: {p.texto}; }}
 #vazio {{ font: 400 13px "{CORPO}"; color: {p.mute}; }}
 #dica {{ font: 400 11.5px "{CORPO}"; color: {p.trilha}; }}
