@@ -36,7 +36,7 @@ from itc_bench.servicos import contas
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.contas import Conta, Feito, Lista
 from itc_bench.servicos.executor import Sensivel
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import animacao, marcar, tarefa
 from itc_bench.ui import texto as txt
 
 AJUDA = (
@@ -561,6 +561,10 @@ class PainelContas(QWidget):
             texto += " " + ", ".join(feito.alteradas)
         if feito.avisos:
             texto += " Avisos: " + "; ".join(feito.avisos)
+        if feito.ok and not feito.avisos:  # ADR-087: sucesso sem aviso some sozinho
+            animacao.avisar(self, texto)
+            self.carregar()
+            return
         caixa = QMessageBox(
             QMessageBox.Icon.Information if feito.ok else QMessageBox.Icon.Warning,
             "Contas",

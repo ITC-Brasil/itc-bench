@@ -36,7 +36,7 @@ from itc_bench.servicos import aparencia as ap
 from itc_bench.servicos import contas, energia, executor, hive
 from itc_bench.servicos import papel_de_parede as pp
 from itc_bench.servicos.cadastros import Cadastros, Instalador
-from itc_bench.ui import marcar, tarefa, tema
+from itc_bench.ui import animacao, marcar, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 from itc_bench.ui.ponteiro import SeletorPonteiro
@@ -149,6 +149,9 @@ class _Sinais(QObject):
 
 
 def _aviso(pai: QWidget, titulo: str, texto: str, *, erro: bool = True) -> None:
+    if not erro:  # sucesso: aviso que some sozinho (ADR-087)
+        animacao.avisar(pai, texto)
+        return
     caixa = QMessageBox(
         QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
         titulo,

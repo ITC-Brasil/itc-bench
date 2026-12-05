@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from itc_bench.servicos import inicio, limpeza, perfis, remoto
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.preparacao import Andamento, Leitura
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import animacao, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo
 from itc_bench.ui.indicadores import Anel, Barra, Bateria, Desenho, numeros
@@ -597,7 +597,7 @@ class PainelInicio(QWidget):
         nivel = inicio.nivel_disco(usado)
         tipo = {"normal": "destaque", "atencao": "atencao", "critico": "critico"}[nivel]
         self.anel_disco.definir(usado, "—" if usado is None else f"{round(usado * 100)}%", tipo)
-        self.disco_livre.setText(_gb(m.disco_livre) if m is not None else "—")
+        animacao.contar(self.disco_livre, _gb(m.disco_livre) if m is not None else "—")
         self.disco_total.setText(
             f"livres de {_gb(m.disco_total)}" if m is not None and m.disco_total else ""
         )
@@ -620,7 +620,7 @@ class PainelInicio(QWidget):
             self.bateria_texto.setText("Sem bateria")
             self.bateria_estado.setText("")
         else:
-            self.bateria_carga.setText(f"{carga}%")
+            animacao.contar(self.bateria_carga, f"{carga}%")
             self.bateria_texto.setText("na tomada" if tomada else "na bateria")
             self.bateria_estado.setText("Na tomada" if tomada else "Na bateria")
         _nivel(self.bateria_estado, "ok" if tomada else nivel)
@@ -649,7 +649,7 @@ class PainelInicio(QWidget):
 
     def _mostrar_memoria(self, m: inicio.Maquina | None) -> None:
         total = m.mem_total if m is not None else None
-        self.mem_total.setText(f"{round(total / (1 << 30))} GB" if total else "—")
+        animacao.contar(self.mem_total, f"{round(total / (1 << 30))} GB" if total else "—")
         uso = m.mem_uso if m is not None else None
         self.mem_uso.setText("" if uso is None else f"{uso}% em uso")
         self.barra_mem.setVisible(uso is not None)

@@ -116,3 +116,12 @@ def _telas13_sem_leitura_real(request, monkeypatch):
         preparacao.PainelPreparacao, "_carregar_alunos", lambda self, marcar=None: None
     )
     monkeypatch.setattr(preparacao.PainelPreparacao, "_ver_guardado", lambda self: None)
+
+
+@pytest.fixture(autouse=True)
+def _sem_animacao(monkeypatch):
+    """Animações (ADR-087) desligadas: o teste lê o texto e o valor finais na hora. Os testes de
+    `test_animacao.py` ligam de novo com a fixture `ligadas`."""
+    from itc_bench.ui import animacao
+
+    monkeypatch.setattr(animacao, "ligadas", lambda: False)

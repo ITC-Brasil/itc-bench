@@ -6,7 +6,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from itc_bench.ui import tema
+from itc_bench.ui import animacao, tema
 
 
 def _cor(tipo: str) -> str:
@@ -40,13 +40,14 @@ class Anel(QWidget):
         self.fracao = 0.0
         self.tipo = "destaque"
         self.texto = ""
+        self._valor = animacao.Valor(self, self.update)
 
     def definir(self, fracao: float | None, texto: str, tipo: str = "destaque") -> None:
         self.fracao = 0.0 if fracao is None else min(1.0, max(0.0, fracao))
         self.texto = texto
         self.tipo = tipo
         self.setAccessibleName(texto)
-        self.update()
+        self._valor.ir(self.fracao)
 
     def paintEvent(self, _evento: QPaintEvent) -> None:
         p = tema.atual()
@@ -58,17 +59,18 @@ class Anel(QWidget):
         caneta.setCapStyle(Qt.PenCapStyle.FlatCap)
         pintor.setPen(caneta)
         pintor.drawEllipse(caixa)
-        if self.fracao > 0:
+        if (fracao := self._valor.atual) > 0:
             caneta.setColor(QColor(_cor(self.tipo)))
             pintor.setPen(caneta)
             # Começa no topo (90°) e anda no sentido horário; o Qt mede em 1/16 de grau.
-            pintor.drawArc(caixa, 90 * 16, -round(self.fracao * 360 * 16))
+            pintor.drawArc(caixa, 90 * 16, -round(fracao * 360 * 16))
         fonte = numeros(QFont(tema.DISPLAY))
         fonte.setPixelSize(self.fonte_px)
         fonte.setWeight(QFont.Weight.ExtraBold)
         pintor.setFont(fonte)
         pintor.setPen(QColor(p.texto))
-        pintor.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.texto)
+        texto = animacao.contar_texto(self.texto, self._valor.proporcao, so_primeiro=True)
+        pintor.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, texto)
         pintor.end()
 
 
@@ -81,11 +83,12 @@ class Barra(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.fracao = 0.0
         self.tipo = "destaque"
+        self._valor = animacao.Valor(self, self.update)
 
     def definir(self, fracao: float | None, tipo: str = "destaque") -> None:
         self.fracao = 0.0 if fracao is None else min(1.0, max(0.0, fracao))
         self.tipo = tipo
-        self.update()
+        self._valor.ir(self.fracao)
 
     def paintEvent(self, _evento: QPaintEvent) -> None:
         pintor = QPainter(self)
@@ -94,9 +97,9 @@ class Barra(QWidget):
         raio = self.height() / 2
         pintor.setBrush(QColor(tema.atual().anel))
         pintor.drawRoundedRect(QRectF(self.rect()), raio, raio)
-        if self.fracao > 0:
+        if (fracao := self._valor.atual) > 0:
             pintor.setBrush(QColor(_cor(self.tipo)))
-            largura = max(self.height(), self.width() * self.fracao)
+            largura = max(self.height(), self.width() * fracao)
             pintor.drawRoundedRect(QRectF(0, 0, largura, self.height()), raio, raio)
         pintor.end()
 

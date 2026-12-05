@@ -269,6 +269,9 @@ def qss(p: Paleta) -> str:
            padding: 12px 10px 0 10px; }}
 #principal {{ background: {p.fundo}; }}
 #topo {{ background: {p.superficie}; border-bottom: 1px solid {p.linha}; }}
+#avisoRapido {{ background: {p.superficie}; border: 1px solid {p.linha};
+    border-left: 4px solid {p.ok}; border-radius: 10px; }}
+#avisoRapidoTexto {{ font: 500 13px "{CORPO}"; color: {p.texto}; background: transparent; }}
 #trilha {{ font: 500 11px "{CORPO}"; color: {p.trilha}; }}
 #titulo {{ font: 800 20px "{DISPLAY}"; color: {p.texto}; }}
 #ajudaBotao {{ border: 1.5px solid {p.borda_controle}; border-radius: 10px; color: {p.trilha};

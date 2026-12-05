@@ -31,6 +31,7 @@ WINREG_CTYPES = {
     "nucleo/assinatura.py": "ECDSA P-256 pela CNG, sem dependência nova (ADR-026)",
     "nucleo/caminhos.py": "ProgramData e perfis pelo HKLM, sem o ambiente do usuário (Módulo 14)",
     "nucleo/dpapi.py": "DPAPI: segredo nunca passa por processo (ADR-013/018)",
+    "nucleo/efeitos.py": "lê a opção Efeitos de animação do Windows (ADR-087)",
     "nucleo/elevacao.py": "IsUserAnAdmin e ShellExecuteW runas (Módulo 01)",
     "nucleo/instalacao.py": "DLL fora do PATH, mutex do instalador; ACL por acl.py (ADR-025)",
     "nucleo/perfil_conta.py": "CreateProfile: perfil da conta nova sem entrar nela (ADR-050)",
