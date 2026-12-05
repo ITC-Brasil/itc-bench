@@ -16,15 +16,13 @@ from PySide6.QtCore import (
     QTimer,
     QVariantAnimation,
 )
-from PySide6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPaintEvent
+from PySide6.QtGui import QBrush, QColor, QPainter, QPaintEvent
 from PySide6.QtWidgets import (
-    QFrame,
     QGraphicsOpacityEffect,
     QLabel,
     QPushButton,
     QTreeWidget,
     QTreeWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 from shiboken6 import isValid
@@ -201,68 +199,6 @@ class BarraAtividade(QWidget):
         pintor.end()
 
 
-class Aviso(QFrame):
-    """Resultado de sucesso no canto de baixo da janela; some sozinho ou com um clique."""
-
-    def __init__(self, janela: QWidget, texto: str) -> None:
-        super().__init__(janela)
-        self.setObjectName("avisoRapido")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Clique para fechar")
-        linhas = texto.strip().splitlines() or [""]
-        if len(linhas) > 4:
-            linhas = [*linhas[:4], f"… e mais {len(linhas) - 4} linha(s) no registro da tela"]
-        rotulo = QLabel("✔ " + "\n".join(linhas))
-        rotulo.setObjectName("avisoRapidoTexto")
-        rotulo.setTextFormat(Qt.TextFormat.PlainText)
-        rotulo.setWordWrap(True)
-        rotulo.setMaximumWidth(420)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(16, 12, 16, 12)
-        lay.addWidget(rotulo)
-        self.adjustSize()
-        janela.installEventFilter(self)
-        self._posicionar()
-        self.show()
-        self.raise_()
-        aparecer(self, 200)
-        QTimer.singleShot(4500 if len(linhas) <= 2 else 7000, self.fechar)
-
-    def _posicionar(self) -> None:
-        pai = self.parentWidget()
-        if pai is not None:
-            self.move(pai.width() - self.width() - 24, pai.height() - self.height() - 24)
-
-    def eventFilter(self, objeto: QObject, evento: QEvent) -> bool:
-        if evento.type() == QEvent.Type.Resize:
-            self._posicionar()
-        return False
-
-    def mousePressEvent(self, _evento: QMouseEvent) -> None:
-        self.fechar()
-
-    def fechar(self) -> None:
-        if self.isVisible() and not self.property("saindo"):
-            self.setProperty("saindo", True)
-            sumir(self, 180, self._apagar)
-
-    def _apagar(self) -> None:
-        self.hide()
-        self.deleteLater()
-
-
-_ultimo: Aviso | None = None
-
-
-def avisar(pai: QWidget, texto: str) -> None:
-    """Mostra o aviso de sucesso na janela de `pai`; um novo substitui o anterior."""
-    global _ultimo
-    if _ultimo is not None and isValid(_ultimo):  # o Qt pode já ter apagado o anterior
-        _ultimo.fechar()
-    _ultimo = Aviso(pai.window(), texto)
-
-
 def destacar_linha(arvore: QTreeWidget, item: QTreeWidgetItem, cor: str, ms: int = 1200) -> None:
     """Fundo da linha acende na `cor` e apaga devagar (etapa que acabou de ficar feita)."""
     if not ligadas():
@@ -404,14 +340,16 @@ def pulsar(botao: QWidget, cor: str, vezes: int = 3, ms: int = 700) -> None:
     anim.setEasingCurve(QEasingCurve.Type.InOutSine)
 
     def passo(v: object) -> None:
+        if not isValid(botao) or not isinstance(v, (int, float)):
+            return
         botao.setStyleSheet(
             f"QPushButton {{ background: rgba({base.red()}, {base.green()}, {base.blue()}, "
-            f"{int(v)}); }}"  # type: ignore[call-overload]
+            f"{int(v)}); }}"
         )
 
     def fim() -> None:
-        botao.setStyleSheet("")  # volta ao tema (e ao hover suave)
-        anim.deleteLater()
+        if isValid(botao):
+            botao.setStyleSheet("")  # volta ao tema (e ao hover suave)
 
     anim.valueChanged.connect(passo)
     anim.finished.connect(fim)

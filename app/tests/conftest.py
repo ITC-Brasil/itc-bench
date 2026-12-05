@@ -125,3 +125,40 @@ def _sem_animacao(monkeypatch):
     from itc_bench.ui import animacao
 
     monkeypatch.setattr(animacao, "ligadas", lambda: False)
+
+
+@pytest.fixture(autouse=True)
+def _sem_leitura_ao_abrir(monkeypatch):
+    """A janela de teste não lê a máquina em fila ao entrar (ADR-088)."""
+    from itc_bench.ui import leitura
+
+    monkeypatch.setattr(leitura, "LER_AO_ABRIR", False)
+
+
+@pytest.fixture(autouse=True)
+def caixas_abertas(monkeypatch):
+    """Tela de teste não está visível: a mensagem (ADR-088) cairia na caixa modal e travaria.
+    Aqui a caixa só é anotada; o teste que quiser confere a lista."""
+    from itc_bench.ui import mensagens
+
+    abertas: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        mensagens,
+        "detalhes",
+        lambda _p, titulo, texto, tipo="aviso": abertas.append((tipo, titulo, texto)),
+    )
+    return abertas
+
+
+@pytest.fixture(autouse=True)
+def _quadro_temporario(tmp_path_factory, monkeypatch):
+    """Quadro de pendências (ADR-091) nunca grava no ProgramData de verdade nos testes."""
+    from itc_bench.servicos import quadro
+
+    arquivo = tmp_path_factory.mktemp("quadro") / "quadro.json"
+    original = quadro.Quadro.__init__
+
+    def _init(self, arq=None):
+        original(self, arq if arq is not None else arquivo)
+
+    monkeypatch.setattr(quadro.Quadro, "__init__", _init)

@@ -28,9 +28,9 @@ def test_rotulos_por_versao(qtbot, monkeypatch):
     )
     assert p.cartoes["GLPI Agent"].principal.text() == "Instalar"
     assert p.cartoes["RustDesk"].principal.text() == "Atualizar"
-    assert "ID: 123 456 789" in p.cartoes["RustDesk"].info.text()
+    assert "ID: 123 456 789" in p.cartoes["RustDesk"].texto()
     assert p.cartoes["AnyDesk"].principal.text() == "Reconfigurar"
-    assert "atualize o cadastro" in p.cartoes["AnyDesk"].info.text()
+    assert "atualize o cadastro" in p.cartoes["AnyDesk"].texto()
     assert not p.cartoes["AnyDesk"].arquivo.isEnabled()  # sem reinstalar por cima de mais nova
     assert p.cartoes["GLPI Agent"].principal.isEnabled()
 
@@ -42,7 +42,7 @@ def test_sem_admin_so_le_e_falta_desabilita(qtbot, monkeypatch):
     q = painel(qtbot, monkeypatch)
     q._recebeu({x: sit(x, falta="Cadastre “RustDesk” / chave") for x in remoto.PROGRAMAS})
     assert not q.cartoes["RustDesk"].principal.isEnabled()
-    assert "Falta: Cadastre" in q.cartoes["RustDesk"].info.text()
+    assert "Falta: Cadastre" in q.cartoes["RustDesk"].texto()
 
 
 def test_confirmacao_sem_segredo(qtbot, monkeypatch):

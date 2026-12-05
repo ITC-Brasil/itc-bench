@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from itc_bench.servicos import inicio, limpeza, perfis, remoto
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.preparacao import Andamento, Leitura
-from itc_bench.ui import animacao, tarefa, tema
+from itc_bench.ui import animacao, mensagens, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo
 from itc_bench.ui.indicadores import Anel, Barra, Bateria, Desenho, numeros
@@ -134,6 +134,7 @@ def _cartao(colunas: int = 1) -> tuple[QFrame, QVBoxLayout]:
 class PainelInicio(QWidget):
     abrir = Signal(str)
     criticos = Signal(int)
+    painel_lido = Signal(object)  # inicio.Painel, para o quadro de pendências (ADR-091)
 
     def __init__(
         self,
@@ -696,6 +697,7 @@ class PainelInicio(QWidget):
         return linha
 
     def _recebeu(self, p: inicio.Painel) -> None:
+        self.painel_lido.emit(p)
         self.painel = p
         self.ocupado = False
         self.atualizar.setEnabled(True)
@@ -732,7 +734,7 @@ class PainelInicio(QWidget):
     def _falhou(self, motivo: str) -> None:
         self.ocupado = False
         self.atualizar.setEnabled(True)
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
 
     def _inventario(self) -> None:
         self.b_inventario.setEnabled(False)
@@ -743,6 +745,6 @@ class PainelInicio(QWidget):
 
         def falhou(m: str) -> None:
             self.b_inventario.setEnabled(True)
-            self.estado.setText(f"Falhou: {m}")
+            self.estado.setText(mensagens.falha(self, m))
 
         tarefa.iniciar(remoto.forcar_inventario, fim, falhou)

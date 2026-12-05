@@ -3,13 +3,11 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -20,7 +18,7 @@ from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.contas import Lista
 from itc_bench.servicos.contas_turno import Previsto, Resumo
 from itc_bench.servicos.identificacao import Estado
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui.contas import _bloco, _rotulo, confirmar
 
 ROTULO_TURNO = {"Manha": "Manhã", "Tarde": "Tarde", "Noite": "Noite"}
@@ -86,22 +84,13 @@ AJUDA = (
 
 
 def aviso(pai: QWidget, titulo: str, texto: str) -> None:
-    """Mensagem do Windows só como texto puro (ADR-015)."""
-    caixa = QMessageBox(QMessageBox.Icon.Warning, titulo, texto, parent=pai)
-    caixa.setTextFormat(Qt.TextFormat.PlainText)
-    caixa.exec()
+    """Mensagem do Windows só como texto puro (ADR-015); erro que espera Fechar (ADR-088)."""
+    mensagens.erro(pai, texto, titulo)
 
 
 def escolher(pai: QWidget, titulo: str, texto: str, sim: str, nao: str) -> bool:
     """Pergunta com dois botões nomeados; o padrão é o `nao` (nada acontece sem escolha)."""
-    caixa = QMessageBox(QMessageBox.Icon.Question, titulo, texto, parent=pai)
-    caixa.setTextFormat(Qt.TextFormat.PlainText)
-    b_sim = caixa.addButton(sim, QMessageBox.ButtonRole.AcceptRole)
-    b_nao = caixa.addButton(nao, QMessageBox.ButtonRole.RejectRole)
-    caixa.setDefaultButton(b_nao)
-    caixa.setEscapeButton(b_nao)
-    caixa.exec()
-    return caixa.clickedButton() is b_sim
+    return mensagens.escolher(pai, titulo, texto, sim, nao)
 
 
 def linha_previa(p: Previsto) -> str:
@@ -145,7 +134,7 @@ class PainelIdentificacao(QWidget):
 
         v = QVBoxLayout(self)
         topo = QHBoxLayout()
-        self.situacao = _rotulo("Lendo o nome do computador…")
+        self.situacao = _rotulo("Lendo…")
         self.atualizar = QPushButton("Atualizar")
         self.atualizar.clicked.connect(self.carregar)
         topo.addWidget(self.situacao, 1)
@@ -402,11 +391,7 @@ class PainelIdentificacao(QWidget):
         if not escolher(
             self, "Configuração concluída", TEXTO_REINICIO, "Reiniciar agora", "Deixar para depois"
         ):
-            caixa = QMessageBox(
-                QMessageBox.Icon.Information, "Configuração concluída", TEXTO_DEPOIS, parent=self
-            )
-            caixa.setTextFormat(Qt.TextFormat.PlainText)
-            caixa.exec()
+            mensagens.aviso(self, TEXTO_DEPOIS, "Configuração concluída")
             return
         if not escolher(
             self,

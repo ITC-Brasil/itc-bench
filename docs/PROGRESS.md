@@ -2,6 +2,20 @@
 
 ## ESTADO ATUAL
 
+- **04/12/2026: branch `feat/padrao-mensagens`, saindo de `feat/animacoes`.** Mensagens, topo e
+  leitura num padrão só (ADR-088): sucesso, aviso e erro no canto (erro só sai pelo Fechar),
+  confirmação com a ação no botão e Cancelar como padrão (`ui/mensagens.py`); "Lido às" e
+  Atualizar no topo de toda tela que lê; "Lendo…" com esqueleto na primeira leitura; leitura em
+  fila ao entrar (`ui/leitura.py`). Roteiro 10.41. Erros com o que fazer (ADR-089, `nucleo/erros.py`): a frase crua do
+  Windows vai para "Ver detalhes"; roteiro 10.42. Políticas: título e botões próprios em cada
+  lista ("Marcar todas as contas", "Marcar todas as políticas"). Acesso remoto: botão Desinstalar nos três cartões,
+  com limpeza da configuração (ADR-090, roteiro 10.43). Tela Notas (ADR-091, roteiro
+  10.44): quadro Pendente/Fazendo/Feito gravado só neste PC, com notas do técnico e cartões
+  automáticos (Início, Configuração, reinício, Acesso remoto, Programas). Energia redesenhada:
+  ícone e explicação em cada ajuste, campo que vai mudar com borda, hibernação em cartão com
+  selo Ligada/Desligada. Acesso remoto redesenhado: cartão com ícone, selo de situação, dados
+  lado a lado, ID em destaque e Últimas ações só depois da primeira ação. Próximo passo: o responsável testa; depois
+  PR das três branches (`feat/inicio-topo-padrao`, `feat/animacoes`, esta) para `develop`.
 - **03/12/2026: branch `feat/animacoes`, saindo de `feat/inicio-topo-padrao`.** Animações curtas
   (ADR-087): troca de tela suave e anéis e barras do Início crescendo, desligadas com "Efeitos de
   animação" do Windows desligado. Roteiro 10.40. Próximo passo: o responsável testa; depois

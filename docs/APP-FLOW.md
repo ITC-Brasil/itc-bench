@@ -21,7 +21,7 @@ Barra lateral fixa com 7 grupos, na ordem de trabalho no notebook:
 
 | Grupo | Itens |
 |---|---|
-| Início | Início · Configuração · Manutenção |
+| Início | Início · Notas · Configuração · Manutenção |
 | Preparar | Identificação · Contas · Wi-Fi · Acesso remoto |
 | Software | Programas · Remover programas |
 | Segurança | Políticas · Proteção do login · USB |

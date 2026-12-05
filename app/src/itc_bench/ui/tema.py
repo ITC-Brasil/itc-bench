@@ -269,9 +269,27 @@ def qss(p: Paleta) -> str:
            padding: 12px 10px 0 10px; }}
 #principal {{ background: {p.fundo}; }}
 #topo {{ background: {p.superficie}; border-bottom: 1px solid {p.linha}; }}
-#avisoRapido {{ background: {p.superficie}; border: 1px solid {p.linha};
-    border-left: 4px solid {p.ok}; border-radius: 10px; }}
-#avisoRapidoTexto {{ font: 500 13px "{CORPO}"; color: {p.texto}; background: transparent; }}
+#lidoAs {{ font: 400 13px "{CORPO}"; color: {p.mute}; padding-right: 6px; }}
+#notificacao {{ background: {p.superficie}; border: 1px solid {p.linha}; border-radius: 12px; }}
+#notificacao[tipo="erro"] {{ border-color: {p.err}; }}
+#notificacaoTitulo {{ font: 600 13px "{CORPO}"; color: {p.texto}; background: transparent; }}
+#notificacaoTexto {{ font: 400 12.5px "{CORPO}"; color: {p.mute}; background: transparent; }}
+#notificacaoIcone, #mensagemIcone {{ border-radius: 12px; font: 700 13px "{CORPO}"; }}
+#mensagemIcone {{ border-radius: 13px; }}
+#notificacaoIcone[tipo="sucesso"], #mensagemIcone[tipo="sucesso"] {{ background: {p.ok_fundo};
+    color: {p.ok}; }}
+#notificacaoIcone[tipo="aviso"], #mensagemIcone[tipo="aviso"] {{
+    background: rgba(204, 122, 0, 0.16); color: {p.warn}; }}
+#notificacaoIcone[tipo="erro"], #mensagemIcone[tipo="erro"] {{ background: {p.err_fundo};
+    color: {p.err}; }}
+#mensagem {{ background: {p.superficie}; }}
+#mensagemTitulo {{ font: 700 16px "{DISPLAY}"; color: {p.texto}; }}
+#mensagemTexto {{ font: 400 13px "{CORPO}"; color: {p.mute}; }}
+#confirmarPerigo {{ font: 600 13px "{CORPO}"; padding: 9px 16px; border: 1px solid {p.err};
+    border-radius: 6px; background: {p.err}; color: #FFFFFF; }}
+#confirmarPerigo:hover, #confirmarPerigo:focus {{ background: {QColor(p.err).darker(115).name()};
+    border-color: {QColor(p.err).darker(115).name()}; }}
+#confirmarPerigo:pressed {{ background: {QColor(p.err).darker(130).name()}; }}
 #trilha {{ font: 500 11px "{CORPO}"; color: {p.trilha}; }}
 #titulo {{ font: 800 20px "{DISPLAY}"; color: {p.texto}; }}
 #ajudaBotao {{ border: 1.5px solid {p.borda_controle}; border-radius: 10px; color: {p.trilha};
@@ -326,6 +344,19 @@ QTreeView#ajudaIndice::item {{ padding: 5px 4px; }}
 #cartaoTitulo, #subtitulo {{ font: 700 13px "{DISPLAY}"; color: {p.texto}; }}
 #vazio {{ font: 400 13px "{CORPO}"; color: {p.mute}; }}
 #dica {{ font: 400 11.5px "{CORPO}"; color: {p.trilha}; }}
+#separador {{ background: {p.linha}; }}
+QComboBox#tempoEnergia {{ min-width: 190px; }}
+QComboBox#tempoEnergia[mudou="true"] {{ border: 2px solid {p.destaque}; }}
+#seloEnergia {{ font: 600 11.5px "{CORPO}"; padding: 3px 12px; border-radius: 11px;
+    color: {p.trilha}; background: {p.alternada}; }}
+#seloEnergia[estado="ok"] {{ color: {p.ok}; background: {p.ok_fundo}; }}
+#seloEnergia[estado="warn"] {{ color: {p.warn}; background: {p.alternada}; }}
+#seloEnergia[estado="err"] {{ color: {p.err}; background: {p.err_fundo}; }}
+#remotoNome {{ font: 800 16px "{DISPLAY}"; color: {p.texto}; }}
+#remotoValor {{ font: 600 13px "{CORPO}"; color: {p.texto}; }}
+#remotoId {{ font: 700 15px "{DISPLAY}"; color: {p.texto}; }}
+#remotoAvisos {{ font: 400 12px "{CORPO}"; color: {p.mute}; background: {p.alternada};
+    border-radius: 8px; padding: 8px 10px; }}
 #modulo {{ font: 600 11px "{CORPO}"; color: {p.selecao_texto}; background: {p.selecao};
            border-radius: 4px; padding: 4px 8px; }}
 #entrarLado {{ background: {INK}; }}
@@ -402,6 +433,9 @@ QTableView, QTreeView, QListView {{ background: {p.superficie};
     alternate-background-color: {p.alternada}; color: {p.texto}; border: 1px solid {p.linha};
     border-radius: 8px; gridline-color: {p.linha2}; outline: 0; }}
 QTableView::item, QTreeView::item, QListView::item {{ padding: 4px 6px; }}
+QListWidget#quadroLista {{ background: {p.alternada}; border: 2px dashed transparent;
+    padding: 4px; }}
+QListWidget#quadroLista[alvo="true"] {{ border-color: {p.destaque}; }}
 QTableView::item:selected, QTreeView::item:selected, QListView::item:selected {{
     background: {p.selecao}; color: {p.selecao_texto}; }}
 QHeaderView {{ background: transparent; }}

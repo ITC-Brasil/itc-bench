@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTabBar,
@@ -31,7 +30,7 @@ from itc_bench.servicos import desinstalar as des
 from itc_bench.servicos import instaladores, mcafee, perfis
 from itc_bench.servicos import programas as pg
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import animacao, marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -285,7 +284,7 @@ class _Base(QWidget):
         return evento
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self.cancelar_evento = None
         self.b_cancelar.hide()
         self._ocupar(False)
@@ -295,18 +294,14 @@ class _Base(QWidget):
         self.b_cancelar.hide()
         for linha in linhas:
             self._registrar(linha)
-        if not erro and "reinício" not in resumo:  # ADR-087: sucesso some sozinho
-            animacao.avisar(self, "\n".join([resumo, *linhas]))
-            self.carregar()
-            return
-        caixa = QMessageBox(
-            QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
-            self.titulo,
-            "\n".join([resumo, "", *linhas]),
-            parent=self,
-        )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        # ADR-088: sucesso some sozinho; reinício pendente é aviso; falha espera Fechar.
+        texto = "\n".join([resumo, *linhas])
+        if erro:
+            mensagens.erro(self, texto, f"{self.titulo}: {resumo}")
+        elif "reinício" in resumo:
+            mensagens.aviso(self, texto)
+        else:
+            mensagens.sucesso(self, texto)
         self.carregar()
 
 
@@ -317,6 +312,7 @@ class PainelProgramas(_Base):
     titulo = "Programas"
     colunas = ("Programa", "Origem", "Versão", "Instalada", "Situação", "Para")
     verbo = "Instalar"
+    linhas_lidas = Signal(object)  # list[Linha] do perfil da máquina, para o quadro (ADR-091)
 
     def __init__(
         self,
@@ -395,7 +391,7 @@ class PainelProgramas(_Base):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         self._unidade_lida = self.obter_unidade()
         unidade = self._unidade_lida if self.da_maquina() else pg.TODAS
         self.perfil.setEnabled(self.da_maquina())
@@ -405,6 +401,8 @@ class PainelProgramas(_Base):
     def _recebeu(self, dados: tuple[list[pg.Linha], str]) -> None:
         self.lido = True
         self.linhas, sem_winget = dados
+        if self.da_maquina():
+            self.linhas_lidas.emit(self.linhas)
         avisos = []
         if self.obter_cadastros() is None:
             avisos.append("Sem cadastros: conecte, entre e sincronize.")
@@ -606,7 +604,7 @@ class PainelRemover(_Base):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo os programas instalados…")
+        self.estado.setText("Lendo…")
         tarefa.iniciar(des.listar, self._recebeu, self._falhou)
 
     def _recebeu(self, entradas: list[des.Entrada]) -> None:

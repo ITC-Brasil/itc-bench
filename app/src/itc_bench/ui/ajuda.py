@@ -46,6 +46,7 @@ from itc_bench.ui.preparacao import AJUDA_MANUTENCAO
 from itc_bench.ui.programas import AJUDA as AJUDA_PROGRAMAS
 from itc_bench.ui.programas import AJUDA_REMOVER
 from itc_bench.ui.protecao import AJUDA as AJUDA_PROTECAO
+from itc_bench.ui.quadro import AJUDA as AJUDA_QUADRO
 from itc_bench.ui.registro import AJUDA as AJUDA_REGISTRO
 from itc_bench.ui.remoto import AJUDA as AJUDA_REMOTO
 from itc_bench.ui.wifi import AJUDA as AJUDA_WIFI
@@ -66,6 +67,7 @@ AJUDA = (
 
 TEXTOS: dict[str, str] = {
     "inicio": AJUDA_INICIO,
+    "quadro": AJUDA_QUADRO,
     "prep": AJUDA_PREPARACAO,
     "manut": AJUDA_MANUTENCAO,
     "id": AJUDA_IDENTIFICACAO,

@@ -44,7 +44,10 @@ PROIBIDOS = {
 }
 PROTEGIDOS = (
     ("ITC Bench", "É o próprio Bench."),
-    *((nome, "É do Acesso remoto.") for nome in remoto.NOME_DESINSTALACAO.values()),
+    *(
+        (nome, "É do Acesso remoto: desinstale pela tela Acesso remoto.")
+        for nome in remoto.NOME_DESINSTALACAO.values()
+    ),
     ("Microsoft Visual C++", "Runtime usado por outros programas."),
     ("Microsoft .NET", "Runtime usado por outros programas."),
     ("Microsoft Windows Desktop Runtime", "Runtime usado por outros programas."),
@@ -196,11 +199,12 @@ def plano(
     *,
     existe: Callable[[str], bool] = os.path.isfile,
     resolver: Callable[[str], str] = os.path.realpath,
+    ignorar_protecao: bool = False,
 ) -> Entrada:
     def entrada(modo: Modo, comando: tuple[str, ...] = (), motivo: str = "") -> Entrada:
         return Entrada(i.nome, "programa", modo, comando, motivo, i.versao, i.usuario)
 
-    motivo = protegido(i.nome)
+    motivo = "" if ignorar_protecao else protegido(i.nome)
     if motivo:
         return entrada("protegido", motivo=motivo)
     if GUID.fullmatch(i.chave) and i.valores.get("WindowsInstaller") == "1":
@@ -359,6 +363,37 @@ def desinstalar(
             travado = f"Não iniciado: {e.nome} ainda estava em execução."
         feitos.append(f)
     return feitos
+
+
+def remover_remoto(
+    programa: remoto.Programa,
+    *,
+    limpar: bool = True,
+    ler_registro: Callable[[], list[Instalado]] = programas.instalados,
+    executar: Rodar = executor.executar,
+    limpar_config: Callable[[remoto.Programa], list[str]] = remoto.limpar_config,
+) -> remoto.Feito:
+    """Botão Desinstalar do Acesso remoto (ADR-090). Em Remover programas eles continuam
+    protegidos: só aqui, com confirmação própria. Mesmo plano seguro (ADR-020) e, se saiu,
+    apaga a configuração que o Bench gravou."""
+    prefixo = remoto.NOME_DESINSTALACAO[programa].casefold()
+    achados = [i for i in ler_registro() if i.nome.casefold().startswith(prefixo) and not i.usuario]
+    if not achados:
+        return remoto.Feito(False, f"{programa} não está instalado. Atualize a tela.")
+    e = plano(achados[0], ignorar_protecao=True)
+    if not e.selecionavel:
+        return remoto.Feito(False, f"{programa}: {e.motivo or 'sem desinstalador.'}")
+    f = _programa(e, executar=executar)
+    if f.estado not in ("ok", "reinicio"):
+        return remoto.Feito(False, f.mensagem)
+    avisos: tuple[str, ...] = ()
+    if limpar:
+        falhas = limpar_config(programa)
+        avisos = tuple(f"Não consegui apagar: {x}." for x in falhas)
+    texto = f"{programa} desinstalado." + (
+        " Configuração apagada." if limpar and not avisos else ""
+    )
+    return remoto.Feito(True, texto, avisos, reinicio=f.estado == "reinicio")
 
 
 # ---------------------------------------------------------------- pré-instalados Appx (ADR-023)
