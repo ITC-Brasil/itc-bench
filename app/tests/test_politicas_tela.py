@@ -97,8 +97,8 @@ def test_marcar_e_desmarcar_todas(qtbot, monkeypatch):
     """Padrão do ADR-085: dois botões fixos, Marcar todas e Desmarcar todas."""
     p = painel(qtbot, monkeypatch)
     todas = {x.id for x in p.catalogo}
-    assert p.b_marcar_todas.text() == "Marcar todas"
-    assert p.b_desmarcar_todas.text() == "Desmarcar todas"
+    assert p.b_marcar_todas.text() == "Marcar todas as políticas"
+    assert p.b_desmarcar_todas.text() == "Desmarcar todas as políticas"
     assert marcadas(p) == set()
     p.b_marcar_todas.click()
     assert marcadas(p) == todas

@@ -60,21 +60,6 @@ def test_barra_de_atividade_segue_as_tarefas(qtbot, ligadas):
     assert not barra.ativa
 
 
-def test_aviso_some_sozinho_e_um_novo_troca_o_anterior(qtbot, ligadas):
-    ligadas(False)
-    janela = QWidget()
-    janela.resize(800, 600)
-    qtbot.addWidget(janela)
-    janela.show()
-    animacao.avisar(janela, "Conta A: aplicado")
-    primeiro = animacao._ultimo
-    assert primeiro is not None and primeiro.isVisible()
-    animacao.avisar(janela, "\n".join(f"linha {i}" for i in range(6)))
-    assert not primeiro.isVisible() and animacao._ultimo is not primeiro
-    animacao._ultimo.fechar()
-    assert not animacao._ultimo.isVisible()
-
-
 def test_hover_suave_acende_e_apaga(qtbot, ligadas):
     from PySide6.QtCore import QEvent
     from PySide6.QtWidgets import QApplication, QPushButton

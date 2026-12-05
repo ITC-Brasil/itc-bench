@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTreeWidget,
@@ -20,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from itc_bench.servicos import protecao
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import mensagens, tarefa, tema
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA = (
@@ -163,7 +162,7 @@ class PainelProtecao(QWidget):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         tarefa.iniciar(protecao.situacao, self._recebeu, self._falhou)
 
     def _recebeu(self, s: protecao.Situacao) -> None:
@@ -232,7 +231,7 @@ class PainelProtecao(QWidget):
         )
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self.estado.setStyleSheet(f"color: {tema.cor_situacao('erro')};")
         self._ocupar(False)
 
@@ -333,11 +332,5 @@ class PainelProtecao(QWidget):
             self._rodar(protecao.restaurar_trocados, self._formatar_feitos)
 
     def _aviso(self, texto: str, *, erro: bool = True) -> None:
-        caixa = QMessageBox(
-            QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
-            "Proteção do login",
-            texto,
-            parent=self,
-        )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        """Resultado (ADR-088): sucesso some sozinho; erro fica até Fechar."""
+        mensagens.resultado(self, texto, ok=not erro, titulo="Proteção do login" if erro else None)

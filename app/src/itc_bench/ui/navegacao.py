@@ -24,6 +24,7 @@ GRUPOS: list[tuple[str, list[Item]]] = [
         "Início",
         [
             Item("inicio", "Início", M12),
+            Item("quadro", "Notas", M12),
             Item("prep", "Configuração", M12),
             Item("manut", "Manutenção", M12),
         ],

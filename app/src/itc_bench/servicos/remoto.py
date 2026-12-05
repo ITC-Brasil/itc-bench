@@ -13,6 +13,7 @@ import ipaddress
 import json
 import os
 import re
+import shutil
 import stat
 import threading
 import time
@@ -26,6 +27,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
+from itc_bench.nucleo import caminhos
 from itc_bench.nucleo import versao as _versao
 from itc_bench.nucleo.log import log
 from itc_bench.servicos import cadastros as cad
@@ -435,6 +437,55 @@ def gravar_glpi_registro(server: str, tag: str) -> None:
         winreg.SetValueEx(k, "server", 0, winreg.REG_SZ, server)
         if tag:
             winreg.SetValueEx(k, "tag", 0, winreg.REG_SZ, tag)
+
+
+def limpar_config(programa: Programa) -> list[str]:
+    r"""Depois de desinstalar (ADR-090): apaga a configuração que o Bench gravou. Devolve o que
+    não deu para apagar (vazio: tudo certo). Nada fora destes caminhos fixos é tocado.
+
+    - GLPI Agent: valores `server` e `tag` de HKLM\SOFTWARE\GLPI-Agent;
+    - RustDesk: `RustDesk2.toml` (servidor e chave) e `RustDesk.toml` (senha) do serviço;
+    - AnyDesk: `%ProgramData%\AnyDesk` (configuração do serviço, com a senha).
+    """
+    falhas: list[str] = []
+    if programa == "GLPI Agent":
+        try:
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                CHAVE_GLPI,
+                0,
+                winreg.KEY_SET_VALUE | winreg.KEY_WOW64_64KEY,
+            ) as k:
+                for nome in ("server", "tag"):
+                    try:
+                        winreg.DeleteValue(k, nome)
+                    except FileNotFoundError:
+                        continue
+        except FileNotFoundError:
+            log.info("Acesso remoto: chave do GLPI Agent já removida pelo desinstalador")
+        except OSError as erro:
+            falhas.append(f"registro do GLPI Agent ({type(erro).__name__})")
+    elif programa == "RustDesk":
+        pasta = pasta_config_rustdesk()
+        try:
+            sem_reparse(pasta, windows())
+            for nome in ("RustDesk2.toml", "RustDesk.toml"):
+                (pasta / nome).unlink(missing_ok=True)
+        except (ErroRemoto, OSError) as erro:
+            falhas.append(f"configuração do RustDesk ({type(erro).__name__})")
+    else:
+        pasta = caminhos.programdata() / "AnyDesk"
+        try:
+            sem_reparse(pasta, caminhos.programdata())
+            if pasta.exists():
+                shutil.rmtree(pasta)
+        except (ErroRemoto, OSError) as erro:
+            falhas.append(f"configuração do AnyDesk ({type(erro).__name__})")
+    for f in falhas:
+        log.error("Acesso remoto: limpeza de %s: %s", programa, f)
+    if not falhas:
+        log.info("Acesso remoto: configuração de %s apagada", programa)
+    return falhas
 
 
 def sem_reparse(alvo: Path, base: Path) -> None:

@@ -7,7 +7,6 @@ from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
-    QMessageBox,
     QPushButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -17,7 +16,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, limpeza
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -124,7 +123,7 @@ class PainelLimpeza(QWidget):
 
     def calcular(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Calculando…")
+        self.estado.setText("Lendo…")
         tarefa.iniciar(
             lambda: limpeza.previa([i for i, _ in limpeza.ITENS]), self._calculou, self._falhou
         )
@@ -157,7 +156,7 @@ class PainelLimpeza(QWidget):
         self._ocupar(False)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)
 
     def _ocupar(self, ocupado: bool) -> None:
@@ -197,14 +196,11 @@ class PainelLimpeza(QWidget):
         self.previa = {}
         self._ocupar(False)
         if ruins:
-            caixa = QMessageBox(
-                QMessageBox.Icon.Warning,
-                "Limpeza",
+            mensagens.erro(
+                self,
                 "\n".join(f"{limpeza.NOMES[i.id]}: {i.motivo}" for i in ruins),
-                parent=self,
+                "Limpeza: nem tudo foi limpo",
             )
-            caixa.setTextFormat(Qt.TextFormat.PlainText)
-            caixa.open()
 
 
 # ---------------------------------------------------------------- limpeza de contas (ADR-042)
@@ -421,5 +417,5 @@ class PainelLimpezaContas(QWidget):
         self._ocupar(False)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)

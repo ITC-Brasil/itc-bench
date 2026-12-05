@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QMessageBox,
     QPushButton,
     QTabWidget,
     QTreeWidget,
@@ -16,7 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from itc_bench.servicos import inicializacao as ini
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -141,7 +140,7 @@ class PainelInicializacao(QWidget):
 
     def ler(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a inicialização de todas as contas… (pode levar um minuto)")
+        self.estado.setText("Lendo… (todas as contas, pode levar um minuto)")
         tarefa.iniciar(ini.ler, self._leu, self._falhou)
 
     def _leu(self, leitura: ini.Leitura) -> None:
@@ -159,7 +158,7 @@ class PainelInicializacao(QWidget):
         self._ocupar(False)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)
 
     def _mostrar_programas(self, itens: tuple[ini.Item, ...]) -> None:
@@ -272,12 +271,9 @@ class PainelInicializacao(QWidget):
         )
         self._ocupar(False)
         if ruins:
-            caixa = QMessageBox(
-                QMessageBox.Icon.Warning,
-                "Inicialização",
+            mensagens.erro(
+                self,
                 "\n".join(f"{r.item.titulo} ({r.item.onde}): {r.motivo}" for r in ruins),
-                parent=self,
+                "Inicialização: nem tudo foi desligado",
             )
-            caixa.setTextFormat(Qt.TextFormat.PlainText)
-            caixa.open()
         self.ler()

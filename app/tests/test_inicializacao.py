@@ -182,7 +182,7 @@ def test_desligar_confirma_e_le_de_novo(qtbot, monkeypatch):
     item = p.marcados()[0]
     monkeypatch.setattr(ui_ini.PainelInicializacao, "ler", LER)
     p._desligou([ini.Resultado(item, ""), ini.Resultado(item, "falhou")])
-    assert p.estado.text() == "Lendo a inicialização de todas as contas… (pode levar um minuto)"
+    assert p.estado.text() == "Lendo… (todas as contas, pode levar um minuto)"
     assert len(pedidos) == 2  # leu de novo
 
 

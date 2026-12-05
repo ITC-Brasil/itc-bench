@@ -40,6 +40,7 @@ from itc_bench.servicos import (
 )
 from itc_bench.servicos import modelo as modelo_svc
 from itc_bench.servicos import preparacao as prep
+from itc_bench.servicos import quadro as qd
 from itc_bench.servicos.cadastros import Armazem, Cadastros, Sincronizacao
 from itc_bench.servicos.executor import Sensivel
 from itc_bench.servicos.fila import Fila, Reenvio, reenviar
@@ -67,6 +68,7 @@ from itc_bench.ui.identificacao import AJUDA as AJUDA_IDENTIFICACAO
 from itc_bench.ui.identificacao import PainelIdentificacao
 from itc_bench.ui.inicializacao import PainelInicializacao
 from itc_bench.ui.inicio import PainelInicio
+from itc_bench.ui.leitura import Fonte, Leitura
 from itc_bench.ui.limpeza import PainelLimpeza
 from itc_bench.ui.log_qt import HandlerTela
 from itc_bench.ui.modelo import PainelModelo
@@ -79,6 +81,7 @@ from itc_bench.ui.programas import AJUDA as AJUDA_PROGRAMAS
 from itc_bench.ui.programas import AJUDA_REMOVER, PainelProgramas, PainelRemover
 from itc_bench.ui.protecao import AJUDA as AJUDA_PROTECAO
 from itc_bench.ui.protecao import PainelProtecao
+from itc_bench.ui.quadro import PainelQuadro
 from itc_bench.ui.registro import PainelRegistro
 from itc_bench.ui.remoto import AJUDA as AJUDA_REMOTO
 from itc_bench.ui.remoto import PainelRemoto
@@ -723,6 +726,7 @@ class Janela(QMainWindow):
     def _mostrar_conteudo(self) -> None:
         self.raiz.setCurrentWidget(self.conteudo)
         self.ocioso.relogio.start()
+        self.leitura.ler_ao_abrir()  # ADR-088: uma vez, depois de entrar
 
     def bloquear(self) -> None:
         """15 minutos sem uso: Entrar cobre a janela; sessão e tarefas continuam (ADR-013)."""
@@ -855,6 +859,8 @@ class Janela(QMainWindow):
         self.preparacao.leitura.connect(self.inicio.mostrar_preparacao)
         self.inicio.abrir.connect(self._abrir_do_inicio)
         self.inicio.criticos.connect(self._selo_alertas)
+        self.quadro = PainelQuadro(lambda: self.entrada.login if self.entrada is not None else "")
+        self._ligar_quadro()
         self.limpeza = PainelLimpeza(self.admin, lambda: self.cadastros)
         self.inicializacao = PainelInicializacao(self.admin)
         # Etapa Inicialização da Manutenção (ADR-080): mantém o que a tela ou o modelo mantêm.
@@ -864,6 +870,7 @@ class Janela(QMainWindow):
         self.ajuda_geral.abrir_tela.connect(self.abrir)
         for chave, painel in (
             ("inicio", self.inicio),
+            ("quadro", self.quadro),
             ("prep", self.preparacao),
             ("manut", self.manutencao),
             ("limpeza", self.limpeza),
@@ -885,9 +892,56 @@ class Janela(QMainWindow):
             tela.ajuda.texto.setText(TEXTOS.get(chave, TEXTO_AJUDA))
             tela.ajuda.ver_tudo.clicked.connect(lambda _c=False, k=chave: self._ver_ajuda(k))
 
+        self._padronizar_leitura()
+
         achado = modelo_svc.da_pasta()  # pasta indicada (ADR-076)
         if achado is not None:
             self.modelo.carregar(*achado)
+
+    def _ligar_quadro(self) -> None:
+        """ADR-091: cada leitura completa das fontes cria, reabre ou fecha cartões automáticos."""
+        q = self.quadro
+        q.abrir.connect(self.abrir)
+        q.pendentes.connect(self._selo_quadro)
+        self.inicio.painel_lido.connect(lambda p: q.sincronizar("inicio", qd.de_alertas(p.alertas)))
+        self.remoto.situacoes.connect(lambda s: q.sincronizar("remoto", qd.de_remoto(s)))
+        self.programas.linhas_lidas.connect(lambda ls: q.sincronizar("prog", qd.de_programas(ls)))
+        self.preparacao.leitura.connect(self._quadro_preparacao)
+        q.recarregar()
+
+    def _quadro_preparacao(self) -> None:
+        # `leitura` é emitido no começo e no fim: só a leitura terminada vale.
+        if self.preparacao.lendo or self.preparacao.andamento is None:
+            return
+        self.quadro.sincronizar("prep", qd.de_preparacao(self.preparacao.andamento))
+
+    def _selo_quadro(self, pendentes: int) -> None:
+        self.nav["quadro"].setText(f"Notas  {pendentes}" if pendentes else "Notas")
+
+    def _padronizar_leitura(self) -> None:
+        """ADR-088: "Lido às" e Atualizar no topo, "Lendo…" com esqueleto e leitura ao abrir."""
+        self.leitura = Leitura(self)
+        fontes = (
+            Fonte("contas", self.contas, "carregar", lambda: self.contas.lista is not None),
+            Fonte(
+                "id", self.identificacao, "carregar", lambda: self.identificacao.estado is not None
+            ),
+            Fonte("wifi", self.wifi, "carregar", lambda: self.wifi.leitura is not None),
+            Fonte("remoto", self.remoto, "carregar", lambda: self.remoto.lido),
+            # Programas depende do perfil escolhido na tela (ADR-074): lê ao entrar.
+            Fonte("prog", self.programas, "carregar", lambda: self.programas.lido, ao_abrir=False),
+            Fonte("remover", self.remover, "carregar", lambda: self.remover.lido),
+            Fonte("gpo", self.politicas, "carregar", lambda: self.politicas.lido, (False,)),
+            Fonte("usb", self.usb, "carregar", lambda: self.usb.lido, (False,)),
+            Fonte("protecao", self.protecao, "carregar", lambda: self.protecao.lido),
+            Fonte("mouse", self.mouse, "carregar", lambda: self.mouse.lido, (False,)),
+            Fonte("energia", self.energia, "carregar", lambda: self.energia.lido),
+            Fonte("inicializacao", self.inicializacao, "ler", lambda: self.inicializacao.lido),
+            # Limpeza calcula o tamanho de pastas (minutos): só ao entrar.
+            Fonte("limpeza", self.limpeza, "calcular", lambda: self.limpeza.lido, ao_abrir=False),
+        )
+        for fonte in fontes:
+            self.leitura.registrar(fonte, self.telas[fonte.chave])
 
     def _coletar_modelo(self) -> modelo_svc.Modelo:
         """Marcações atuais das telas (ADR-076); só o que vale em outra máquina."""

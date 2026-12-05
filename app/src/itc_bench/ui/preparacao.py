@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTreeWidget,
@@ -29,7 +28,7 @@ from itc_bench.nucleo.log import log
 from itc_bench.servicos import contas, etapas, identificacao, perfis, retomada
 from itc_bench.servicos import preparacao as prep
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import animacao, marcar, tarefa, tema
+from itc_bench.ui import animacao, marcar, mensagens, tarefa, tema
 from itc_bench.ui import contas as ui_contas
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
@@ -886,6 +885,4 @@ class PainelPreparacao(QWidget):
         self.log.appendPlainText(f"{datetime.now():%H:%M:%S}  {texto}")
 
     def _aviso(self, texto: str) -> None:
-        caixa = QMessageBox(QMessageBox.Icon.Warning, "Preparação completa", texto, parent=self)
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        mensagens.aviso(self, texto, "Preparação completa")  # ADR-088
