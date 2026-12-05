@@ -40,6 +40,7 @@ WINREG_CTYPES = {
     "nucleo/wlan.py": "Wi-Fi pela wlanapi: senha fora de processo (ADR-018)",
     "servicos/api.py": "lê ApiUrl em HKLM (ADR-008)",
     "servicos/atualizacao.py": "lê DisplayVersion do AppId em HKLM (ADR-026)",
+    "servicos/preferencias.py": "lê AppsUseLightTheme do usuário para o modo Sistema (ADR-092)",
     "servicos/cadastros.py": "lê e grava Unidade em HKLM (ADR-014)",
     "servicos/desinstalar.py": "CommandLineToArgvW, sem shell (ADR-020)",
     "servicos/executor.py": "o próprio executor: pasta de sistema e Job Object (ADR-011)",

@@ -4,12 +4,16 @@ O nome da conta aparece só na tela; o serviço trabalha por SID e não loga nom
 """
 
 import threading
+from collections import Counter
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QShowEvent
+from PySide6.QtCore import QObject, QSize, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QShowEvent
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
+    QHeaderView,
+    QLabel,
     QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
@@ -22,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, politicas
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import marcar, mensagens, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -55,9 +59,13 @@ AJUDA = (
     "Aplica e desfaz restrições do Windows (as “GPOs” do Configurador) por conta ou na "
     "máquina. A lista é fixa no Bench; não vem do cadastro.\n\n"
     "Aplicar\n"
-    "1. Marque as contas e as políticas. Cada lista tem os seus botões: Marcar todas as contas "
-    "e Desmarcar todas as contas embaixo de Contas; Marcar todas as políticas e Desmarcar todas "
-    "as políticas embaixo de Políticas. Cada par muda só a sua lista.\n"
+    "1. Marque as contas e as políticas. Cada cartão (Contas e Políticas) tem, embaixo, "
+    "Marcar todas e Desmarcar todas, que mudam só a sua lista. O título mostra "
+    "quantas estão marcadas "
+    "(Contas · 3/7, Políticas · 2/11). Na lista de políticas, a "
+    "linha marcada fica destacada. Em cada linha, os selos mostram o escopo (conta, máquina) "
+    "e quantos alvos estão em cada situação (verde aplicada, laranja não aplicada ou "
+    "diferente, vermelho sem acesso); passe o mouse para ver por conta.\n"
     "2. Aplicar mostra o que muda em cada alvo e pede confirmação.\n"
     "3. Desfazer volta ao padrão do Windows (o ICS volta para Manual).\n"
     "4. Desativar todas desfaz todas as políticas da lista nos alvos marcados, mesmo as "
@@ -102,6 +110,48 @@ def _situacao(
         partes.append(texto)
     aviso = politicas.aviso_edicao(p, leitura.edicao)
     return " · ".join(partes) + (f" — {aviso}" if aviso else "")
+
+
+_NIVEL: dict[str, str] = {
+    "aplicada": "ok",
+    "nao_aplicada": "warn",
+    "diferente": "warn",
+    "nao_lida": "",
+    "sem_acesso": "err",
+}
+
+
+def _selos(escopo: str, contagem: Counter[politicas.Estado], dica: str) -> QWidget:
+    """Selos da linha (ADR-093): escopo e quantos alvos em cada situação."""
+    caixa = QWidget()
+    caixa.setObjectName("selosPolitica")
+    h = QHBoxLayout(caixa)
+    h.setContentsMargins(6, 0, 4, 0)
+    h.setSpacing(6)
+    h.addStretch(1)
+    textos = [(escopo, "")]
+    for estado, n in sorted(contagem.items(), key=lambda par: list(_NIVEL).index(par[0])):
+        rotulo = politicas.ESTADO_ROTULO[estado]
+        if n > 1 and estado != "sem_acesso":
+            rotulo += "s"
+        textos.append((f"{n} {rotulo}", _NIVEL[estado]))
+    for texto, nivel in textos:
+        selo = QLabel(texto)
+        selo.setObjectName("seloPolitica")
+        selo.setProperty("estado", nivel)
+        if dica:
+            selo.setToolTip(txt.dica(dica))
+        h.addWidget(selo)
+    return caixa
+
+
+def _encurtar(sim: QPushButton, nao: QPushButton) -> None:
+    """Marcar todas / Desmarcar todas (ADR-085) no rodapé do cartão (ADR-093): o título do
+    cartão já diz a lista; o nome completo fica como nome acessível e dica."""
+    for botao, curto in ((sim, "Marcar todas"), (nao, "Desmarcar todas")):
+        botao.setAccessibleName(botao.text())
+        botao.setToolTip(txt.dica(botao.text()))
+        botao.setText(curto)
 
 
 class PainelPoliticas(QWidget):
@@ -152,24 +202,51 @@ class PainelPoliticas(QWidget):
             v.addWidget(self.sobras)
 
         meio = QHBoxLayout()
+        # ADR-093: Contas também em cartão estreito, com Todas/Nenhuma no alto; sem a faixa de
+        # botões embaixo, que alargava a coluna e abria um vão até as políticas.
         self.lista_alvos = QListWidget()
-        self.lista_alvos.setMaximumWidth(240)
+        self.lista_alvos.setObjectName("listaPoliticas")
+        self.lista_alvos.setFrameShape(QFrame.Shape.NoFrame)
         self.lista_alvos.itemChanged.connect(lambda _: self._mostrar())
-        meio.setSpacing(24)  # duas listas: cada uma com os seus botões, separadas
-        coluna_alvos = QVBoxLayout()
-        coluna_alvos.addWidget(_rotulo("Contas"))
-        coluna_alvos.addWidget(self.lista_alvos, 1)
-        coluna_alvos.addWidget(
-            marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas", de="as contas")
+        meio.setSpacing(16)
+        cartao_alvos = QFrame()
+        cartao_alvos.setObjectName("cartaoPoliticas")
+        cartao_alvos.setFixedWidth(300)
+        coluna_alvos = QVBoxLayout(cartao_alvos)
+        coluna_alvos.setContentsMargins(14, 12, 10, 10)
+        cabeca_alvos = QHBoxLayout()
+        self.titulo_contas = QLabel("Contas")
+        self.titulo_contas.setObjectName("cartaoTitulo")
+        cabeca_alvos.addWidget(self.titulo_contas, 1)
+        self.marcar_contas = marcar.botoes(
+            lambda: marcar.da_lista(self.lista_alvos), plural="todas", de="as contas"
         )
-        meio.addLayout(coluna_alvos)
+        _encurtar(self.marcar_contas.sim, self.marcar_contas.nao)
+        coluna_alvos.addLayout(cabeca_alvos)
+        coluna_alvos.addWidget(self.lista_alvos, 1)
+        coluna_alvos.addWidget(self.marcar_contas)
+        meio.addWidget(cartao_alvos)
+        # ADR-093: lista em cartão, grupos em caixa alta, selos de escopo e situação por linha.
         self.arvore = QTreeWidget()
-        self.arvore.setHeaderLabels(["Política", "Escopo", "Situação"])
-        self.arvore.setColumnWidth(0, 280)
-        self.arvore.setColumnWidth(1, 110)
-        coluna_politicas = QVBoxLayout()
-        coluna_politicas.addWidget(_rotulo("Políticas" if not usb else "Política"))
-        coluna_politicas.addWidget(self.arvore, 1)
+        self.arvore.setObjectName("listaPoliticas")
+        self.arvore.setColumnCount(3)
+        self.arvore.setHeaderHidden(True)
+        self.arvore.setColumnHidden(2, True)  # texto completo da situação: dica e testes
+        self.arvore.setRootIsDecorated(False)
+        self.arvore.setIndentation(0)
+        self.arvore.setFrameShape(QFrame.Shape.NoFrame)
+        self.arvore.header().setStretchLastSection(False)
+        self.arvore.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.arvore.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.arvore.itemChanged.connect(lambda *_: self._contar())
+        cartao = QFrame()
+        cartao.setObjectName("cartaoPoliticas")
+        coluna_politicas = QVBoxLayout(cartao)
+        coluna_politicas.setContentsMargins(14, 12, 10, 10)
+        cabeca = QHBoxLayout()
+        self.titulo_lista = QLabel("Políticas" if not usb else "Política")
+        self.titulo_lista.setObjectName("cartaoTitulo")
+        cabeca.addWidget(self.titulo_lista, 1)
         # Marcar e desmarcar todas (ADR-033, padrão do ADR-085): só na tela Políticas; a USB tem
         # uma política só. Só a tela muda: vale sem administrador.
         self.marcar_politicas = marcar.botoes(
@@ -177,9 +254,12 @@ class PainelPoliticas(QWidget):
         )
         self.b_marcar_todas = self.marcar_politicas.sim
         self.b_desmarcar_todas = self.marcar_politicas.nao
+        _encurtar(self.b_marcar_todas, self.b_desmarcar_todas)
+        coluna_politicas.addLayout(cabeca)
+        coluna_politicas.addWidget(self.arvore, 1)
         if not usb:
             coluna_politicas.addWidget(self.marcar_politicas)
-        meio.addLayout(coluna_politicas, 1)
+        meio.addWidget(cartao, 1)
         v.addLayout(meio, 2)
 
         acoes = QHBoxLayout()
@@ -282,6 +362,10 @@ class PainelPoliticas(QWidget):
             self._mostrar()
 
     def _mostrar(self) -> None:
+        total = self.lista_alvos.count()
+        self.titulo_contas.setText(
+            f"Contas · {len(self._alvos_marcados())}/{total}" if total else "Contas"
+        )
         marcadas = {p.id for p in self._politicas_marcadas()} if not self.usb else set()
         if self.modelo_politicas is not None and not self.usb:
             marcadas, self.modelo_politicas = set(self.modelo_politicas), None  # uma vez só
@@ -299,7 +383,14 @@ class PainelPoliticas(QWidget):
         for p in self.catalogo:
             grupo = grupos.get(p.grupo)
             if grupo is None:
-                grupo = grupos[p.grupo] = QTreeWidgetItem([p.grupo])
+                grupo = grupos[p.grupo] = QTreeWidgetItem([p.grupo.upper()])
+                grupo.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                fonte = grupo.font(0)
+                fonte.setBold(True)
+                fonte.setPointSizeF(max(fonte.pointSizeF() - 1.5, 7.0))
+                fonte.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.0)
+                grupo.setFont(0, fonte)
+                grupo.setForeground(0, QBrush(QColor(tema.atual().mute)))
                 self.arvore.addTopLevelItem(grupo)
                 grupo.setExpanded(True)
             escopo = " e ".join(
@@ -307,7 +398,7 @@ class PainelPoliticas(QWidget):
                 for e in sorted(p.escopos, reverse=True)
             )
             texto = _situacao(self.leitura, p, alvos_) if self.leitura else ""
-            item = QTreeWidgetItem([p.nome, escopo, texto])
+            item = QTreeWidgetItem([p.nome, "", texto])
             item.setToolTip(0, txt.dica(p.descricao))
             item.setToolTip(2, txt.dica(texto))
             self.itens[p.id] = item
@@ -317,6 +408,45 @@ class PainelPoliticas(QWidget):
                     0, Qt.CheckState.Checked if p.id in marcadas else Qt.CheckState.Unchecked
                 )
             grupo.addChild(item)
+            selos = _selos(escopo, self._contagem(p, alvos_), texto)
+            selos.adjustSize()
+            item.setSizeHint(1, selos.sizeHint() + QSize(8, 14))
+            self.arvore.setItemWidget(item, 1, selos)
+        self._contar()
+
+    def _contagem(
+        self, p: politicas.Politica, alvos_: Sequence[politicas.Alvo]
+    ) -> Counter[politicas.Estado]:
+        if self.leitura is None:
+            return Counter()
+        leitura = self.leitura
+        estados = (leitura.situacao.get((p.id, a.chave)) for a in alvos_)
+        return Counter(e for e in estados if e is not None)
+
+    def _contar(self) -> None:
+        """Título "Políticas · 2/7" e fundo das linhas marcadas (ADR-093)."""
+        if self.usb:
+            return
+        self.arvore.blockSignals(True)  # mudar o fundo também emite itemChanged
+        try:
+            self._pintar()
+        finally:
+            self.arvore.blockSignals(False)
+
+    def _pintar(self) -> None:
+        marcadas = 0
+        for p in self.catalogo:
+            item = self.itens.get(p.id)
+            if item is None:
+                continue
+            ligada = item.checkState(0) == Qt.CheckState.Checked
+            marcadas += ligada
+            cor = QColor(tema.atual().destaque)
+            cor.setAlpha(38)
+            fundo = QBrush(cor) if ligada else QBrush()
+            for coluna in range(2):
+                item.setBackground(coluna, fundo)
+        self.titulo_lista.setText(f"Políticas · {marcadas}/{len(self.catalogo)}")
 
     def _falhou(self, motivo: str) -> None:
         self.estado.setText(mensagens.falha(self, motivo))

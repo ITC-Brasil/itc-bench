@@ -1,6 +1,7 @@
 """Telas Políticas e USB (ADR-021): só leitura sem admin, situação, confirmação, USB."""
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel
 
 from itc_bench.servicos import politicas
 from itc_bench.ui import politicas as tela
@@ -45,7 +46,7 @@ def test_situacao_e_alteravel(qtbot, monkeypatch):
     p = painel(qtbot, monkeypatch)
     marcar(p, SID)
     sistema = p.arvore.topLevelItem(0)
-    assert sistema.text(0) == "Sistema"
+    assert sistema.text(0) == "SISTEMA"
     cmd = sistema.child(0)
     assert "Aluno-Teste: não aplicada (usuário pode alterar)" in cmd.text(2)
     assert p.b_aplicar.isEnabled()
@@ -97,8 +98,9 @@ def test_marcar_e_desmarcar_todas(qtbot, monkeypatch):
     """Padrão do ADR-085: dois botões fixos, Marcar todas e Desmarcar todas."""
     p = painel(qtbot, monkeypatch)
     todas = {x.id for x in p.catalogo}
-    assert p.b_marcar_todas.text() == "Marcar todas as políticas"
-    assert p.b_desmarcar_todas.text() == "Desmarcar todas as políticas"
+    assert p.b_marcar_todas.text() == "Marcar todas"  # ADR-093: rodapé do cartão
+    assert p.b_marcar_todas.accessibleName() == "Marcar todas as políticas"
+    assert p.b_desmarcar_todas.accessibleName() == "Desmarcar todas as políticas"
     assert marcadas(p) == set()
     p.b_marcar_todas.click()
     assert marcadas(p) == todas
@@ -185,3 +187,16 @@ def test_confirmacao_avisa_quando_a_conta_que_roda_esta_marcada(qtbot, monkeypat
 
 def test_ajuda_diz_que_a_conta_que_roda_e_aceita():
     assert "A conta que está rodando o Bench" in tela.AJUDA and "é aceita" in tela.AJUDA
+
+
+def test_cartao_conta_marcadas_e_mostra_selos(qtbot, monkeypatch):
+    """ADR-093: título com a contagem e selos de escopo e situação em cada linha."""
+    p = painel(qtbot, monkeypatch)
+    total = len(p.catalogo)
+    assert p.titulo_lista.text() == f"Políticas · 0/{total}"
+    p.itens["cmd"].setCheckState(0, Qt.CheckState.Checked)
+    assert p.titulo_lista.text() == f"Políticas · 1/{total}"
+    selos = p.arvore.itemWidget(p.itens["cmd"], 1)
+    assert selos is not None
+    textos = [w.text() for w in selos.findChildren(QLabel)]
+    assert textos[0] == "conta" and len(textos) >= 2

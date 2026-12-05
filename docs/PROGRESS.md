@@ -2,6 +2,11 @@
 
 ## ESTADO ATUAL
 
+- **05/12/2026: branch `feat/tema-chave`, saindo da `develop`.** Configurações numa coluna de
+  cartões (aviso Usar/Manter da unidade, Esta máquina, Aparência com Escuro/Claro/Sistema,
+  Sincronização com a chave Sincronizar automaticamente) e o Cadastro central em subpágina; lista de Políticas em cartão com selos de escopo e situação (ADR-093, roteiro 10.46) (ADR-092,
+  roteiro 10.45). As branches 129–131 já estão na `develop` e na `main`. Próximo passo: o
+  responsável testa; depois PR para `develop`.
 - **04/12/2026: branch `feat/padrao-mensagens`, saindo de `feat/animacoes`.** Mensagens, topo e
   leitura num padrão só (ADR-088): sucesso, aviso e erro no canto (erro só sai pelo Fechar),
   confirmação com a ação no botão e Cancelar como padrão (`ui/mensagens.py`); "Lido às" e
