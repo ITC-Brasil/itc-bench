@@ -163,7 +163,7 @@ class Tela(QWidget):
         topo = self.topo = QFrame()
         topo.setObjectName("topo")
         topo.setFixedHeight(80)  # 64 deixava o título encostado na linha de baixo
-        lt = QHBoxLayout(topo)
+        lt = self._linha_topo = QHBoxLayout(topo)
         lt.setContentsMargins(24, 12, 24, 12)
         lt.addLayout(textos)
         lt.addStretch()
@@ -205,10 +205,15 @@ class Tela(QWidget):
         self.ajuda.installEventFilter(self)
         self.botao_ajuda.toggled.connect(self._alternar_ajuda)
 
+    def acoes_topo(self, *widgets: QWidget) -> None:
+        """Põe widgets no topo, à direita, antes do "?" (que fica por último, ADR-040)."""
+        lt = self._linha_topo
+        for w in widgets:
+            lt.insertWidget(lt.count() - 1, w, 0, Qt.AlignmentFlag.AlignVCenter)
+
     def cabecalho_proprio(self) -> None:
-        """A tela desenha o próprio cabeçalho e os cartões (Início, ADR-073): sem o topo com
-        título e "?" e sem a moldura do painel. A ajuda continua por `botao_ajuda.toggle()`."""
-        self.topo.hide()
+        """A tela desenha os próprios cartões (Início, ADR-073), sem a moldura do painel. O topo
+        (trilha, título e "?") é o mesmo das outras telas (ADR-086)."""
         self.painel.setObjectName("painelLivre")
         self.corpo.setContentsMargins(0, 0, 0, 0)
         self.painel.style().unpolish(self.painel)
@@ -859,7 +864,7 @@ class Janela(QMainWindow):
         ):
             self._trocar(chave, painel)
         self.telas["inicio"].cabecalho_proprio()
-        self.inicio.ajuda.connect(self.telas["inicio"].botao_ajuda.toggle)
+        self.telas["inicio"].acoes_topo(self.inicio.estado, self.inicio.atualizar)
         for chave, tela in self.telas.items():
             tela.ajuda.texto.setText(TEXTOS.get(chave, TEXTO_AJUDA))
             tela.ajuda.ver_tudo.clicked.connect(lambda _c=False, k=chave: self._ver_ajuda(k))

@@ -4017,3 +4017,23 @@ telas o técnico marcava uma por uma. O responsável pediu "marcar e desmarcar t
 
 **Consequences**
 - Ajuda de cada tela cita os botões. Roteiro de máquina real 10.38.
+
+## ADR-086 — Início com o mesmo topo das outras telas
+
+**Status:** Accepted — 03/12/2026
+**Module:** pós-16 (revisa o cabeçalho próprio do ADR-073; segue o ADR-040)
+
+**Context**
+O Início desenhava o próprio cabeçalho: "ITC BENCH" em vez da trilha, título de 34 px, fundo
+sem a faixa branca do topo e um "?" de 40 px. As outras telas usam o topo de 80 px do ADR-040.
+O responsável viu a diferença e pediu o mesmo padrão.
+
+**Decision**
+1. O Início usa o topo da `Tela` (`ui/janela.py`): trilha "Início", título e o "?" de 20 px
+   no canto direito, por último.
+2. "Lido às" e **Atualizar** ficam no topo, à direita, antes do "?" (`Tela.acoes_topo`).
+3. Os cartões continuam sem a moldura do painel (`cabecalho_proprio`, ADR-073).
+4. Saem `#inicioMarca`, `#inicioTitulo`, `#inicioAjuda` e o sinal `ajuda` do `PainelInicio`.
+
+**Consequences**
+- Todas as telas, Início incluído, têm o mesmo topo. Roteiro de máquina real 10.39.

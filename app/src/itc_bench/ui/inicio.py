@@ -134,7 +134,6 @@ def _cartao(colunas: int = 1) -> tuple[QFrame, QVBoxLayout]:
 class PainelInicio(QWidget):
     abrir = Signal(str)
     criticos = Signal(int)
-    ajuda = Signal()
 
     def __init__(
         self,
@@ -169,7 +168,7 @@ class PainelInicio(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(20)
-        v.addLayout(self._cabecalho())
+        self._cabecalho()
         self.aviso = _label("", "inicioRotulo")
         self.aviso.hide()
         v.addWidget(self.aviso)
@@ -246,31 +245,12 @@ class PainelInicio(QWidget):
             for w, nome, tipo, tamanho in self._icones:
                 self._pintar(w, nome, tipo, tamanho)
 
-    def _cabecalho(self) -> QHBoxLayout:
-        h = QHBoxLayout()
-        textos = QVBoxLayout()
-        textos.setSpacing(4)
-        marca = _label("ITC BENCH", "inicioMarca", quebra=False)
-        fonte = marca.font()
-        fonte.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 142)
-        marca.setFont(fonte)
-        textos.addWidget(marca)
-        textos.addWidget(_label("Início", "inicioTitulo", quebra=False))
-        h.addLayout(textos)
-        h.addStretch()
+    def _cabecalho(self) -> None:
+        """ "Lido às" e Atualizar: a janela põe os dois no topo padrão, antes do "?" (ADR-086)."""
         self.estado = _label("", "inicioMute", quebra=False)
         self.estado.setFont(numeros(self.estado.font()))
         self.atualizar = self._botao("Atualizar", "atualizar")
         self.atualizar.clicked.connect(lambda: self.carregar(forcar=True))
-        self.b_ajuda = QPushButton("?")
-        self.b_ajuda.setObjectName("inicioAjuda")
-        self.b_ajuda.setToolTip("Ajuda desta tela")
-        self.b_ajuda.setAccessibleName("Ajuda desta tela")
-        self.b_ajuda.clicked.connect(self.ajuda.emit)
-        h.addWidget(self.estado, 0, Qt.AlignmentFlag.AlignBottom)
-        h.addWidget(self.atualizar, 0, Qt.AlignmentFlag.AlignBottom)
-        h.addWidget(self.b_ajuda, 0, Qt.AlignmentFlag.AlignBottom)
-        return h
 
     def _maquina(self) -> QFrame:
         c, v = _cartao(colunas=3)

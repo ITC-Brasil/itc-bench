@@ -2,6 +2,9 @@
 
 ## ESTADO ATUAL
 
+- **03/12/2026: branch `feat/inicio-topo-padrao`, saindo da `develop`.** O Início passa a usar o
+  topo padrão das telas (ADR-086): trilha, título, "Lido às", Atualizar e o "?" de 20 px.
+  Roteiro 10.39. Próximo passo: conferir na máquina e PR para `develop`.
 - **03/12/2026: branch `feat/marcar-todos`, saindo da `develop`.** **Marcar todos** e
   **Desmarcar todos** em toda lista com caixas de marcar (ADR-085, `ui/marcar.py`): Aparência,
   Encerrar sessões, Identificação, Inicialização, Limpeza, Programas, Remover programas e Wi-Fi.
