@@ -327,8 +327,8 @@ class BotaoOcupado(QObject):
     """O botão clicado mostra "…" correndo enquanto a tarefa que ele começou roda.
 
     Liga sozinho: guarda o último botão que recebeu foco (o clique dá foco) e, se uma tarefa
-    começa logo depois (até 400 ms), anima o texto dele até não haver mais tarefa. Se a tela trocar o texto do botão nesse meio
-    tempo, o Bench não mexe mais nele.
+    começa logo depois (até 400 ms), anima o texto dele até não haver mais tarefa. Se a tela
+    trocar o texto do botão nesse meio tempo, o Bench não mexe mais nele.
     """
 
     JANELA_MS = 400
