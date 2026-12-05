@@ -40,12 +40,13 @@ from itc_bench.servicos import (
 )
 from itc_bench.servicos import modelo as modelo_svc
 from itc_bench.servicos import preparacao as prep
+from itc_bench.servicos import quadro as qd
 from itc_bench.servicos.cadastros import Armazem, Cadastros, Sincronizacao
 from itc_bench.servicos.executor import Sensivel
 from itc_bench.servicos.fila import Fila, Reenvio, reenviar
 from itc_bench.servicos.login import Entrada
 from itc_bench.servicos.offline import Cofre
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import animacao, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.ajuda import TEXTOS, PainelAjuda
 from itc_bench.ui.aparencia import (
@@ -67,6 +68,7 @@ from itc_bench.ui.identificacao import AJUDA as AJUDA_IDENTIFICACAO
 from itc_bench.ui.identificacao import PainelIdentificacao
 from itc_bench.ui.inicializacao import PainelInicializacao
 from itc_bench.ui.inicio import PainelInicio
+from itc_bench.ui.leitura import Fonte, Leitura
 from itc_bench.ui.limpeza import PainelLimpeza
 from itc_bench.ui.log_qt import HandlerTela
 from itc_bench.ui.modelo import PainelModelo
@@ -79,6 +81,7 @@ from itc_bench.ui.programas import AJUDA as AJUDA_PROGRAMAS
 from itc_bench.ui.programas import AJUDA_REMOVER, PainelProgramas, PainelRemover
 from itc_bench.ui.protecao import AJUDA as AJUDA_PROTECAO
 from itc_bench.ui.protecao import PainelProtecao
+from itc_bench.ui.quadro import PainelQuadro
 from itc_bench.ui.registro import PainelRegistro
 from itc_bench.ui.remoto import AJUDA as AJUDA_REMOTO
 from itc_bench.ui.remoto import PainelRemoto
@@ -136,6 +139,7 @@ class PopupAjuda(QWidget):
         self.setGeometry(self._pai.rect())
         self.show()
         self.raise_()
+        animacao.aparecer(self, 140)  # ADR-087
 
 
 class Tela(QWidget):
@@ -163,7 +167,7 @@ class Tela(QWidget):
         topo = self.topo = QFrame()
         topo.setObjectName("topo")
         topo.setFixedHeight(80)  # 64 deixava o título encostado na linha de baixo
-        lt = QHBoxLayout(topo)
+        lt = self._linha_topo = QHBoxLayout(topo)
         lt.setContentsMargins(24, 12, 24, 12)
         lt.addLayout(textos)
         lt.addStretch()
@@ -186,6 +190,9 @@ class Tela(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(topo)
+        self.atividade = animacao.BarraAtividade()  # ADR-087
+        tarefa.monitor.ativas.connect(self.atividade.definir)
+        layout.addWidget(self.atividade)
         # O conteúdo rola quando não cabe (768p, VM, escala alta): sem isso o Qt espreme os
         # controles abaixo do mínimo e eles se sobrepõem. Com espaço, ocupa a área toda, como antes.
         conteudo = QWidget()
@@ -205,10 +212,15 @@ class Tela(QWidget):
         self.ajuda.installEventFilter(self)
         self.botao_ajuda.toggled.connect(self._alternar_ajuda)
 
+    def acoes_topo(self, *widgets: QWidget) -> None:
+        """Põe widgets no topo, à direita, antes do "?" (que fica por último, ADR-040)."""
+        lt = self._linha_topo
+        for w in widgets:
+            lt.insertWidget(lt.count() - 1, w, 0, Qt.AlignmentFlag.AlignVCenter)
+
     def cabecalho_proprio(self) -> None:
-        """A tela desenha o próprio cabeçalho e os cartões (Início, ADR-073): sem o topo com
-        título e "?" e sem a moldura do painel. A ajuda continua por `botao_ajuda.toggle()`."""
-        self.topo.hide()
+        """A tela desenha os próprios cartões (Início, ADR-073), sem a moldura do painel. O topo
+        (trilha, título e "?") é o mesmo das outras telas (ADR-086)."""
         self.painel.setObjectName("painelLivre")
         self.corpo.setContentsMargins(0, 0, 0, 0)
         self.painel.style().unpolish(self.painel)
@@ -217,8 +229,8 @@ class Tela(QWidget):
     def _alternar_ajuda(self, ligado: bool) -> None:
         if ligado:
             self.ajuda.mostrar()
-        else:
-            self.ajuda.hide()
+        elif self.ajuda.isVisible():
+            animacao.sumir(self.ajuda, 120, self.ajuda.hide)  # ADR-087
 
     def eventFilter(self, objeto: QObject, evento: QEvent) -> bool:
         if objeto is self.ajuda and evento.type() == QEvent.Type.Hide:
@@ -250,6 +262,7 @@ class Janela(QMainWindow):
         # Cache dos cadastros (ADR-014): sem administrador, só em memória.
         self.armazem = armazem or Armazem(None)
         self.cadastros: Cadastros | None = self.armazem.carregar()
+        self._criticos_antes = 0  # alertas críticos da leitura anterior (pulso, ADR-087)
         self.cadastros_offline = False
         self.sem_central = False  # última sincronização: API no ar, NocoDB fora (503)
         self.motivo_central = ""  # TA-ADR-040: tabela e erro do 503, para o aviso
@@ -435,7 +448,7 @@ class Janela(QMainWindow):
         """Claro ou escuro (ADR-037): troca na hora e grava nas preferências do usuário."""
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            tema.trocar(app, modo)
+            animacao.trocar_suave(self, lambda: tema.trocar(app, modo))  # ADR-087
         try:
             preferencias.gravar_modo(modo)
         except (OSError, ValueError) as erro:
@@ -713,6 +726,7 @@ class Janela(QMainWindow):
     def _mostrar_conteudo(self) -> None:
         self.raiz.setCurrentWidget(self.conteudo)
         self.ocioso.relogio.start()
+        self.leitura.ler_ao_abrir()  # ADR-088: uma vez, depois de entrar
 
     def bloquear(self) -> None:
         """15 minutos sem uso: Entrar cobre a janela; sessão e tarefas continuam (ADR-013)."""
@@ -749,7 +763,10 @@ class Janela(QMainWindow):
 
     def abrir(self, chave: str) -> None:
         self.nav[chave].setChecked(True)
-        self.pilha.setCurrentWidget(self.telas[chave])
+        tela = self.telas[chave]
+        if self.pilha.currentWidget() is not tela:
+            self.pilha.setCurrentWidget(tela)
+            animacao.aparecer(tela)  # ADR-087
 
     def _item(self, grupo: str, item: Item) -> QPushButton:
         tela = Tela(grupo, item)
@@ -757,6 +774,7 @@ class Janela(QMainWindow):
         self.pilha.addWidget(tela)
         botao = QPushButton(item.titulo)
         botao.setObjectName("nav")
+        animacao.HoverSuave(botao, "#242424")  # ADR-087; mesma cor do #nav:hover do tema
         botao.setCheckable(True)
         botao.setIconSize(QSize(16, 16))
         botao.setIcon(tema.icone_nav(item.chave))
@@ -841,6 +859,8 @@ class Janela(QMainWindow):
         self.preparacao.leitura.connect(self.inicio.mostrar_preparacao)
         self.inicio.abrir.connect(self._abrir_do_inicio)
         self.inicio.criticos.connect(self._selo_alertas)
+        self.quadro = PainelQuadro(lambda: self.entrada.login if self.entrada is not None else "")
+        self._ligar_quadro()
         self.limpeza = PainelLimpeza(self.admin, lambda: self.cadastros)
         self.inicializacao = PainelInicializacao(self.admin)
         # Etapa Inicialização da Manutenção (ADR-080): mantém o que a tela ou o modelo mantêm.
@@ -850,6 +870,7 @@ class Janela(QMainWindow):
         self.ajuda_geral.abrir_tela.connect(self.abrir)
         for chave, painel in (
             ("inicio", self.inicio),
+            ("quadro", self.quadro),
             ("prep", self.preparacao),
             ("manut", self.manutencao),
             ("limpeza", self.limpeza),
@@ -859,14 +880,68 @@ class Janela(QMainWindow):
         ):
             self._trocar(chave, painel)
         self.telas["inicio"].cabecalho_proprio()
-        self.inicio.ajuda.connect(self.telas["inicio"].botao_ajuda.toggle)
+        # ADR-087: o botão clicado mostra "…" enquanto a tarefa dele roda.
+        self.botao_ocupado = animacao.BotaoOcupado()
+        self.botao_ocupado.setParent(self)  # some junto com a janela
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.focusChanged.connect(self.botao_ocupado.focou)
+        tarefa.monitor.ativas.connect(self.botao_ocupado.ativas)
+        self.telas["inicio"].acoes_topo(self.inicio.estado, self.inicio.atualizar)
         for chave, tela in self.telas.items():
             tela.ajuda.texto.setText(TEXTOS.get(chave, TEXTO_AJUDA))
             tela.ajuda.ver_tudo.clicked.connect(lambda _c=False, k=chave: self._ver_ajuda(k))
 
+        self._padronizar_leitura()
+
         achado = modelo_svc.da_pasta()  # pasta indicada (ADR-076)
         if achado is not None:
             self.modelo.carregar(*achado)
+
+    def _ligar_quadro(self) -> None:
+        """ADR-091: cada leitura completa das fontes cria, reabre ou fecha cartões automáticos."""
+        q = self.quadro
+        q.abrir.connect(self.abrir)
+        q.pendentes.connect(self._selo_quadro)
+        self.inicio.painel_lido.connect(lambda p: q.sincronizar("inicio", qd.de_alertas(p.alertas)))
+        self.remoto.situacoes.connect(lambda s: q.sincronizar("remoto", qd.de_remoto(s)))
+        self.programas.linhas_lidas.connect(lambda ls: q.sincronizar("prog", qd.de_programas(ls)))
+        self.preparacao.leitura.connect(self._quadro_preparacao)
+        q.recarregar()
+
+    def _quadro_preparacao(self) -> None:
+        # `leitura` é emitido no começo e no fim: só a leitura terminada vale.
+        if self.preparacao.lendo or self.preparacao.andamento is None:
+            return
+        self.quadro.sincronizar("prep", qd.de_preparacao(self.preparacao.andamento))
+
+    def _selo_quadro(self, pendentes: int) -> None:
+        self.nav["quadro"].setText(f"Notas  {pendentes}" if pendentes else "Notas")
+
+    def _padronizar_leitura(self) -> None:
+        """ADR-088: "Lido às" e Atualizar no topo, "Lendo…" com esqueleto e leitura ao abrir."""
+        self.leitura = Leitura(self)
+        fontes = (
+            Fonte("contas", self.contas, "carregar", lambda: self.contas.lista is not None),
+            Fonte(
+                "id", self.identificacao, "carregar", lambda: self.identificacao.estado is not None
+            ),
+            Fonte("wifi", self.wifi, "carregar", lambda: self.wifi.leitura is not None),
+            Fonte("remoto", self.remoto, "carregar", lambda: self.remoto.lido),
+            # Programas depende do perfil escolhido na tela (ADR-074): lê ao entrar.
+            Fonte("prog", self.programas, "carregar", lambda: self.programas.lido, ao_abrir=False),
+            Fonte("remover", self.remover, "carregar", lambda: self.remover.lido),
+            Fonte("gpo", self.politicas, "carregar", lambda: self.politicas.lido, (False,)),
+            Fonte("usb", self.usb, "carregar", lambda: self.usb.lido, (False,)),
+            Fonte("protecao", self.protecao, "carregar", lambda: self.protecao.lido),
+            Fonte("mouse", self.mouse, "carregar", lambda: self.mouse.lido, (False,)),
+            Fonte("energia", self.energia, "carregar", lambda: self.energia.lido),
+            Fonte("inicializacao", self.inicializacao, "ler", lambda: self.inicializacao.lido),
+            # Limpeza calcula o tamanho de pastas (minutos): só ao entrar.
+            Fonte("limpeza", self.limpeza, "calcular", lambda: self.limpeza.lido, ao_abrir=False),
+        )
+        for fonte in fontes:
+            self.leitura.registrar(fonte, self.telas[fonte.chave])
 
     def _coletar_modelo(self) -> modelo_svc.Modelo:
         """Marcações atuais das telas (ADR-076); só o que vale em outra máquina."""
@@ -923,6 +998,9 @@ class Janela(QMainWindow):
         self.nav["prep"].setText(f"Configuração  {selo}")
 
     def _selo_alertas(self, criticos: int) -> None:
+        if criticos and not self._criticos_antes:  # alerta novo: o item pulsa (ADR-087)
+            animacao.pulsar(self.nav["inicio"], tema.atual().err)
+        self._criticos_antes = criticos
         self.nav["inicio"].setText(f"Início  ⛔ {criticos}" if criticos else "Início")
         self.nav["inicio"].setToolTip(
             txt.dica(f"{criticos} alerta(s) crítico(s)" if criticos else "")

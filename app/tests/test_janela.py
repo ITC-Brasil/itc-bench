@@ -27,7 +27,9 @@ def test_sete_grupos_e_vinte_e_tres_itens(qtbot):
         "Diagnóstico",
         "Sistema",
     ]
-    assert len(j.nav) == 23  # Manutenção (ADR-062), Inicialização (075) e Importar (076)
+    assert (
+        len(j.nav) == 24
+    )  # Manutenção (ADR-062), Inicialização (075), Importar (076), Notas (091)
     assert j.pilha.currentWidget() is j.telas["inicio"]
 
 

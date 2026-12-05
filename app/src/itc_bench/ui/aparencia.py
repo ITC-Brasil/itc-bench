@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
@@ -36,7 +35,7 @@ from itc_bench.servicos import aparencia as ap
 from itc_bench.servicos import contas, energia, executor, hive
 from itc_bench.servicos import papel_de_parede as pp
 from itc_bench.servicos.cadastros import Cadastros, Instalador
-from itc_bench.ui import marcar, tarefa, tema
+from itc_bench.ui import marcar, mensagens, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 from itc_bench.ui.ponteiro import SeletorPonteiro
@@ -126,13 +125,14 @@ AJUDA_ENERGIA = (
     "desliga, na tomada e na bateria, no plano de energia ativo (o Bench não troca o plano).\n\n"
     "A tela segue “Editar configurações do plano” do Windows: uma coluna para a bateria e outra "
     "para a tomada. Todo campo começa em “Nunca”; embaixo de cada um aparece o valor de agora e "
-    "o padrão do plano.\n\n"
+    "o padrão do plano. O campo que vai mudar ao Aplicar fica com a borda colorida.\n\n"
     "1. Ajuste os tempos, se não quiser “Nunca”.\n"
     "2. Aplicar grava só o que é diferente de agora e reativa o plano; vale na hora.\n"
     "3. Restaurar padrão do plano volta ao padrão do próprio plano tudo o que estiver diferente "
     "dele.\n\n"
     "Hibernação\n"
-    "Desligar hibernação apaga o arquivo de hibernação e desliga a Inicialização rápida. O mesmo "
+    "O selo ao lado mostra se está Ligada ou Desligada. Desligar hibernação apaga o arquivo de "
+    "hibernação e desliga a Inicialização rápida. O mesmo "
     "botão vira Ligar hibernação para voltar.\n\n"
     "O Bench não usa “restaurar planos padrão”: isso apaga os planos do fabricante.\n\n"
     "Sem administrador (modo de teste), a tela só mostra a situação."
@@ -149,14 +149,8 @@ class _Sinais(QObject):
 
 
 def _aviso(pai: QWidget, titulo: str, texto: str, *, erro: bool = True) -> None:
-    caixa = QMessageBox(
-        QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
-        titulo,
-        texto,
-        parent=pai,
-    )
-    caixa.setTextFormat(Qt.TextFormat.PlainText)
-    caixa.open()
+    """Resultado (ADR-088): sucesso some sozinho; erro fica até Fechar."""
+    mensagens.resultado(pai, texto, ok=not erro, titulo=titulo if erro else None)
 
 
 # ---------------------------------------------------------------- base com alvos
@@ -230,7 +224,7 @@ class _PainelAlvos(QWidget):
 
     def carregar(self, fechados: bool) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         fechados = fechados and self.admin
         ler = self._ler
 
@@ -281,7 +275,7 @@ class _PainelAlvos(QWidget):
         return [a for a in self.todos if a.chave in chaves]
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._fim()
         self._ocupar(False)
 
@@ -846,6 +840,25 @@ _PERGUNTA = {
     "hibernar_apos": "Hibernar após",
     "disco": "Desligar o disco rígido após",
 }
+_EXPLICA = {
+    "tela": "A tela apaga; o notebook continua ligado.",
+    "suspensao": "Dorme gastando pouca bateria e volta em segundos.",
+    "hibernar_apos": "Grava a sessão no disco e desliga de vez.",
+    "disco": "Para o disco parado, para poupar energia.",
+}
+_ICONE_AJUSTE = {
+    "tela": "notebook",
+    "suspensao": "lua",
+    "hibernar_apos": "desligar",
+    "disco": "disco",
+}
+
+
+def _icone(nome: str, cor: str, tamanho: int) -> QLabel:
+    r = QLabel()
+    r.setPixmap(tema.pixmap(tema.svg(f"icones/{nome}.svg", cor), tamanho))
+    r.setFixedSize(tamanho + 2, tamanho + 2)
+    return r
 
 
 class PainelEnergia(QWidget):
@@ -873,25 +886,53 @@ class PainelEnergia(QWidget):
         if not admin:
             v.addWidget(_rotulo("Sem administrador: só leitura."))
 
+        cor_icone = tema.atual().destaque
         cartao = QFrame()
         cartao.setObjectName("cartao")
+        cartao.setMaximumWidth(1000)
         grade = QGridLayout(cartao)
-        grade.setHorizontalSpacing(16)
-        grade.setVerticalSpacing(4)
-        grade.setColumnStretch(0, 1)
-        for col, f in enumerate(_ORDEM_FONTES, start=1):
+        grade.setContentsMargins(18, 14, 18, 14)
+        grade.setHorizontalSpacing(18)
+        grade.setVerticalSpacing(10)
+        grade.setColumnStretch(1, 1)
+        for col, f in enumerate(_ORDEM_FONTES, start=2):
             cab = QLabel(energia.ROTULO_FONTE[f])
             cab.setObjectName("cartaoTitulo")
-            grade.addWidget(cab, 0, col)
-            grade.setColumnMinimumWidth(col, 200)
+            caixa = QHBoxLayout()
+            caixa.setSpacing(6)
+            caixa.addWidget(_icone("bateria" if f == "dc" else "raio", cor_icone, 18))
+            caixa.addWidget(cab)
+            caixa.addStretch()
+            grade.addLayout(caixa, 0, col)
+            grade.setColumnMinimumWidth(col, 230)
         self.valores: dict[tuple[str, energia.Fonte], QComboBox] = {}
         self.dicas: dict[tuple[str, energia.Fonte], QLabel] = {}
         linha = 1
         for aid, (nome, _, _) in energia.AJUSTES.items():
+            linha_sep = QFrame()
+            linha_sep.setObjectName("separador")
+            linha_sep.setFixedHeight(1)
+            grade.addWidget(linha_sep, linha, 0, 1, 4)
+            linha += 1
+            grade.addWidget(
+                _icone(_ICONE_AJUSTE.get(aid, "energia"), cor_icone, 22),
+                linha,
+                0,
+                2,
+                1,
+                Qt.AlignmentFlag.AlignTop,
+            )
             rotulo = QLabel(_PERGUNTA.get(aid, nome))
-            grade.addWidget(rotulo, linha, 0)
-            for col, f in enumerate(_ORDEM_FONTES, start=1):
+            rotulo.setObjectName("subtitulo")
+            explica = QLabel(_EXPLICA.get(aid, ""))
+            explica.setObjectName("dica")
+            explica.setWordWrap(True)
+            grade.addWidget(rotulo, linha, 1)
+            grade.addWidget(explica, linha + 1, 1, Qt.AlignmentFlag.AlignTop)
+            for col, f in enumerate(_ORDEM_FONTES, start=2):
                 combo = QComboBox()
+                combo.setObjectName("tempoEnergia")
+                combo.setAccessibleName(f"{nome} — {energia.ROTULO_FONTE[f].lower()}")
                 for seg, texto in energia.TEMPOS.items():
                     combo.addItem(texto, seg)
                 combo.setCurrentIndex(combo.findData(0))  # "Nunca" por padrão
@@ -900,18 +941,39 @@ class PainelEnergia(QWidget):
                 dica.setObjectName("dica")
                 dica.setTextFormat(Qt.TextFormat.PlainText)
                 grade.addWidget(combo, linha, col)
-                grade.addWidget(dica, linha + 1, col)
+                grade.addWidget(dica, linha + 1, col, Qt.AlignmentFlag.AlignTop)
                 self.valores[(aid, f)], self.dicas[(aid, f)] = combo, dica
             linha += 2
         v.addWidget(cartao)
 
-        hib = QHBoxLayout()
-        self.hibernacao = _rotulo("")
+        hib_cartao = QFrame()
+        hib_cartao.setObjectName("cartao")
+        hib_cartao.setMaximumWidth(1000)
+        hib = QHBoxLayout(hib_cartao)
+        hib.setContentsMargins(18, 14, 18, 14)
+        hib.setSpacing(14)
+        hib.addWidget(_icone("desligar", cor_icone, 22), 0, Qt.AlignmentFlag.AlignTop)
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        nome_hib = QLabel("Hibernação")
+        nome_hib.setObjectName("subtitulo")
+        explica_hib = QLabel(
+            "Guarda a sessão no disco quando a bateria acaba. Desligar apaga o arquivo de "
+            "hibernação e a Inicialização rápida."
+        )
+        explica_hib.setObjectName("dica")
+        explica_hib.setWordWrap(True)
+        textos.addWidget(nome_hib)
+        textos.addWidget(explica_hib)
+        hib.addLayout(textos, 1)
+        self.hibernacao = QLabel("")
+        self.hibernacao.setObjectName("seloEnergia")
+        self.hibernacao.setTextFormat(Qt.TextFormat.PlainText)
         self.b_hib = QPushButton("Desligar hibernação")
         self.b_hib.clicked.connect(self._alternar_hibernacao)
-        hib.addWidget(self.hibernacao, 1)
-        hib.addWidget(self.b_hib)
-        v.addLayout(hib)
+        hib.addWidget(self.hibernacao, 0, Qt.AlignmentFlag.AlignVCenter)
+        hib.addWidget(self.b_hib, 0, Qt.AlignmentFlag.AlignVCenter)
+        v.addWidget(hib_cartao)
 
         acoes = QHBoxLayout()
         self.b_aplicar = QPushButton("Aplicar")
@@ -950,7 +1012,7 @@ class PainelEnergia(QWidget):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         tarefa.iniciar(energia.situacao, self._recebeu, self._falhou)
 
     def _recebeu(self, s: energia.Situacao) -> None:
@@ -960,15 +1022,18 @@ class PainelEnergia(QWidget):
             atual = energia.rotulo_tempo(valor.atual if valor else None)
             padrao = energia.rotulo_tempo(valor.padrao if valor else None)
             dica.setText(f"Agora: {atual} · padrão do plano: {padrao}")
-        hib = {True: "ligada", False: "desligada", None: "não lida"}[s.hibernacao]
-        self.hibernacao.setText(f"Hibernação: {hib}.")
+        hib = {True: "Ligada", False: "Desligada", None: "Não lida"}[s.hibernacao]
+        self.hibernacao.setText(hib)
+        estado = "ok" if s.hibernacao else ("off" if s.hibernacao is False else "")
+        self.hibernacao.setProperty("estado", estado)
+        self.hibernacao.style().polish(self.hibernacao)
         self.b_hib.setText("Ligar hibernação" if s.hibernacao is False else "Desligar hibernação")
         self.estado.setText("Plano de energia ativo. Vale na hora.")
         self._marcar_mudancas()
         self._ocupar(False)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._fim()
         self._ocupar(False)
 
@@ -1015,7 +1080,11 @@ class PainelEnergia(QWidget):
         ]
 
     def _marcar_mudancas(self) -> None:
-        n = len(self.alterados()) if self.situacao else 0
+        alterados = self.alterados() if self.situacao else {}
+        for k, combo in self.valores.items():  # campo que vai mudar ganha borda de destaque
+            combo.setProperty("mudou", k in alterados)
+            combo.style().polish(combo)
+        n = len(alterados)
         self.mudancas.setText(
             "Nada a gravar: já está como escolhido."
             if self.situacao and not n

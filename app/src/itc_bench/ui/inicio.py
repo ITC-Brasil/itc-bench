@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from itc_bench.servicos import inicio, limpeza, perfis, remoto
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.preparacao import Andamento, Leitura
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import animacao, mensagens, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo
 from itc_bench.ui.indicadores import Anel, Barra, Bateria, Desenho, numeros
@@ -134,7 +134,7 @@ def _cartao(colunas: int = 1) -> tuple[QFrame, QVBoxLayout]:
 class PainelInicio(QWidget):
     abrir = Signal(str)
     criticos = Signal(int)
-    ajuda = Signal()
+    painel_lido = Signal(object)  # inicio.Painel, para o quadro de pendências (ADR-091)
 
     def __init__(
         self,
@@ -169,7 +169,7 @@ class PainelInicio(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(20)
-        v.addLayout(self._cabecalho())
+        self._cabecalho()
         self.aviso = _label("", "inicioRotulo")
         self.aviso.hide()
         v.addWidget(self.aviso)
@@ -246,31 +246,12 @@ class PainelInicio(QWidget):
             for w, nome, tipo, tamanho in self._icones:
                 self._pintar(w, nome, tipo, tamanho)
 
-    def _cabecalho(self) -> QHBoxLayout:
-        h = QHBoxLayout()
-        textos = QVBoxLayout()
-        textos.setSpacing(4)
-        marca = _label("ITC BENCH", "inicioMarca", quebra=False)
-        fonte = marca.font()
-        fonte.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 142)
-        marca.setFont(fonte)
-        textos.addWidget(marca)
-        textos.addWidget(_label("Início", "inicioTitulo", quebra=False))
-        h.addLayout(textos)
-        h.addStretch()
+    def _cabecalho(self) -> None:
+        """ "Lido às" e Atualizar: a janela põe os dois no topo padrão, antes do "?" (ADR-086)."""
         self.estado = _label("", "inicioMute", quebra=False)
         self.estado.setFont(numeros(self.estado.font()))
         self.atualizar = self._botao("Atualizar", "atualizar")
         self.atualizar.clicked.connect(lambda: self.carregar(forcar=True))
-        self.b_ajuda = QPushButton("?")
-        self.b_ajuda.setObjectName("inicioAjuda")
-        self.b_ajuda.setToolTip("Ajuda desta tela")
-        self.b_ajuda.setAccessibleName("Ajuda desta tela")
-        self.b_ajuda.clicked.connect(self.ajuda.emit)
-        h.addWidget(self.estado, 0, Qt.AlignmentFlag.AlignBottom)
-        h.addWidget(self.atualizar, 0, Qt.AlignmentFlag.AlignBottom)
-        h.addWidget(self.b_ajuda, 0, Qt.AlignmentFlag.AlignBottom)
-        return h
 
     def _maquina(self) -> QFrame:
         c, v = _cartao(colunas=3)
@@ -617,7 +598,7 @@ class PainelInicio(QWidget):
         nivel = inicio.nivel_disco(usado)
         tipo = {"normal": "destaque", "atencao": "atencao", "critico": "critico"}[nivel]
         self.anel_disco.definir(usado, "—" if usado is None else f"{round(usado * 100)}%", tipo)
-        self.disco_livre.setText(_gb(m.disco_livre) if m is not None else "—")
+        animacao.contar(self.disco_livre, _gb(m.disco_livre) if m is not None else "—")
         self.disco_total.setText(
             f"livres de {_gb(m.disco_total)}" if m is not None and m.disco_total else ""
         )
@@ -640,7 +621,7 @@ class PainelInicio(QWidget):
             self.bateria_texto.setText("Sem bateria")
             self.bateria_estado.setText("")
         else:
-            self.bateria_carga.setText(f"{carga}%")
+            animacao.contar(self.bateria_carga, f"{carga}%")
             self.bateria_texto.setText("na tomada" if tomada else "na bateria")
             self.bateria_estado.setText("Na tomada" if tomada else "Na bateria")
         _nivel(self.bateria_estado, "ok" if tomada else nivel)
@@ -669,7 +650,7 @@ class PainelInicio(QWidget):
 
     def _mostrar_memoria(self, m: inicio.Maquina | None) -> None:
         total = m.mem_total if m is not None else None
-        self.mem_total.setText(f"{round(total / (1 << 30))} GB" if total else "—")
+        animacao.contar(self.mem_total, f"{round(total / (1 << 30))} GB" if total else "—")
         uso = m.mem_uso if m is not None else None
         self.mem_uso.setText("" if uso is None else f"{uso}% em uso")
         self.barra_mem.setVisible(uso is not None)
@@ -716,6 +697,7 @@ class PainelInicio(QWidget):
         return linha
 
     def _recebeu(self, p: inicio.Painel) -> None:
+        self.painel_lido.emit(p)
         self.painel = p
         self.ocupado = False
         self.atualizar.setEnabled(True)
@@ -752,7 +734,7 @@ class PainelInicio(QWidget):
     def _falhou(self, motivo: str) -> None:
         self.ocupado = False
         self.atualizar.setEnabled(True)
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
 
     def _inventario(self) -> None:
         self.b_inventario.setEnabled(False)
@@ -763,6 +745,6 @@ class PainelInicio(QWidget):
 
         def falhou(m: str) -> None:
             self.b_inventario.setEnabled(True)
-            self.estado.setText(f"Falhou: {m}")
+            self.estado.setText(mensagens.falha(self, m))
 
         tarefa.iniciar(remoto.forcar_inventario, fim, falhou)

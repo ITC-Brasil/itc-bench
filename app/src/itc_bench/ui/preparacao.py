@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTreeWidget,
@@ -29,8 +28,8 @@ from itc_bench.nucleo.log import log
 from itc_bench.servicos import contas, etapas, identificacao, perfis, retomada
 from itc_bench.servicos import preparacao as prep
 from itc_bench.servicos.cadastros import Cadastros
+from itc_bench.ui import animacao, marcar, mensagens, tarefa, tema
 from itc_bench.ui import contas as ui_contas
-from itc_bench.ui import marcar, tarefa, tema
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -798,10 +797,13 @@ class PainelPreparacao(QWidget):
             item = self.lista.topLevelItem(i)
             if item is None or item.data(0, Qt.ItemDataRole.UserRole) != eid or s is None:
                 continue
+            antes = item.text(1)
             item.setText(1, prep.ROTULO[s.situacao])
             item.setText(2, s.detalhe)
             item.setToolTip(2, txt.dica(s.detalhe))
             item.setForeground(1, QColor(tema.cor_situacao(COR[s.situacao])))
+            if s.situacao == "feito" and antes != prep.ROTULO["feito"]:
+                animacao.destacar_linha(self.lista, item, tema.atual().ok_fundo)  # ADR-087
             if s.situacao in ("feito", "falhou", "bloqueada", "aguardando_reinicio"):
                 rotulo = self.fluxo.rotulo(eid)
                 self._linha(f"{rotulo}: {prep.ROTULO[s.situacao]}. {s.detalhe}".strip())
@@ -883,6 +885,4 @@ class PainelPreparacao(QWidget):
         self.log.appendPlainText(f"{datetime.now():%H:%M:%S}  {texto}")
 
     def _aviso(self, texto: str) -> None:
-        caixa = QMessageBox(QMessageBox.Icon.Warning, "Preparação completa", texto, parent=self)
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        mensagens.aviso(self, texto, "Preparação completa")  # ADR-088

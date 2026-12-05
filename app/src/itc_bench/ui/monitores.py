@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from itc_bench.servicos import video
-from itc_bench.ui import tarefa, tema
+from itc_bench.ui import mensagens, tarefa, tema
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA_MONITORES = (
@@ -311,7 +311,7 @@ class PainelMonitores(QWidget):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo os monitores…")
+        self.estado.setText("Lendo…")
         tarefa.iniciar(video.ler, self._recebeu, self._falhou)
 
     def _recebeu(self, monitores: list[video.Monitor]) -> None:
@@ -347,7 +347,7 @@ class PainelMonitores(QWidget):
         self.mapa.update()
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)
 
     def _ocupar(self, ocupado: bool) -> None:

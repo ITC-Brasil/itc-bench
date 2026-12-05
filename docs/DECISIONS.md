@@ -4017,3 +4017,202 @@ telas o técnico marcava uma por uma. O responsável pediu "marcar e desmarcar t
 
 **Consequences**
 - Ajuda de cada tela cita os botões. Roteiro de máquina real 10.38.
+
+## ADR-086 — Início com o mesmo topo das outras telas
+
+**Status:** Accepted — 03/12/2026
+**Module:** pós-16 (revisa o cabeçalho próprio do ADR-073; segue o ADR-040)
+
+**Context**
+O Início desenhava o próprio cabeçalho: "ITC BENCH" em vez da trilha, título de 34 px, fundo
+sem a faixa branca do topo e um "?" de 40 px. As outras telas usam o topo de 80 px do ADR-040.
+O responsável viu a diferença e pediu o mesmo padrão.
+
+**Decision**
+1. O Início usa o topo da `Tela` (`ui/janela.py`): trilha "Início", título e o "?" de 20 px
+   no canto direito, por último.
+2. "Lido às" e **Atualizar** ficam no topo, à direita, antes do "?" (`Tela.acoes_topo`).
+3. Os cartões continuam sem a moldura do painel (`cabecalho_proprio`, ADR-073).
+4. Saem `#inicioMarca`, `#inicioTitulo`, `#inicioAjuda` e o sinal `ajuda` do `PainelInicio`.
+
+**Consequences**
+- Todas as telas, Início incluído, têm o mesmo topo. Roteiro de máquina real 10.39.
+
+## ADR-087 — Animações curtas na interface
+
+**Status:** Accepted — 03/12/2026
+**Module:** pós-16 (pedido do responsável: deixar o app "menos chato")
+
+**Context**
+As telas trocavam de uma vez e os indicadores do Início já apareciam cheios. O responsável pediu
+animações para o uso ficar mais agradável.
+
+**Decision**
+1. `ui/animacao.py`: `aparecer` (opacidade de 0 a 1 em 160 ms, e o efeito sai no fim) e `Valor`
+   (número que anda até o alvo em 600 ms, curva OutCubic).
+2. Troca de tela pelo menu: a tela nova aparece com `aparecer` (`Janela.abrir`).
+3. Anéis e barras do Início (`ui/indicadores.py`) andam até o valor lido. O valor final vale na
+   hora (`fracao`); só a pintura anda.
+4. **Respeita o Windows:** com "Efeitos de animação" desligado (Acessibilidade › Efeitos
+   visuais), nada anima. `nucleo/efeitos.py` lê a opção por `SystemParametersInfoW`
+   (`SPI_GETCLIENTAREAANIMATION`), uma vez por execução, sem processo e sem gravar nada; falha
+   na leitura conta como ligada.
+5. Nenhuma animação bloqueia clique nem atrasa uma ação.
+6. **Barra de atividade:** linha ciano de 3 px sob o topo de toda tela enquanto houver tarefa
+   em segundo plano (`tarefa.monitor`, que conta as tarefas ativas); sem animação, fica cheia.
+7. **Aviso de sucesso:** em Aparência (Papel de parede, Mouse e teclado, Energia), Políticas,
+   USB e Acesso remoto, o resultado sem erro aparece no canto de baixo da janela e some sozinho
+   (4,5 s; 7 s com mais linhas) ou com um clique, no lugar da caixa com OK. Até 4 linhas; o
+   resto fica no registro da tela. **Erro continua em caixa**, que espera o OK.
+   Também em Contas (sucesso sem aviso) e em Programas e Remover programas (sucesso sem
+   reinício pendente). Identificação continua com as perguntas de reinício.
+8. **Ajuda:** o cartão do "?" aparece suave (140 ms).
+9. **Preparação:** a linha da etapa acende em verde claro quando ela fica feita e apaga devagar
+   (1,2 s).
+10. **Menu lateral:** o fundo do item acende e apaga devagar ao passar o mouse (140 ms), com a
+    mesma cor do `#nav:hover` do tema; o item ativo não muda.
+11. **Saída suave:** o cartão de ajuda (120 ms) e o aviso de sucesso (180 ms) somem com fade.
+12. **Números contando:** os números dos anéis do Início (o primeiro do texto, como o "3" de
+    "3/12") e os de disco livre, bateria e memória contam de 0 até o valor junto com o anel,
+    só quando o valor muda.
+13. **Botão ocupado:** o botão clicado mostra "…" correndo enquanto a tarefa que ele começou roda
+    (tarefa iniciada até 400 ms depois de o botão receber foco, pelo `focusChanged`, sem filtro
+    de eventos no app inteiro). Se a tela trocar o texto do botão, o Bench não mexe mais nele.
+    Menu lateral e "?" ficam de fora.
+15. **Alerta novo:** quando o Início passa a ter alerta crítico, o item Início do menu pulsa em
+    vermelho 3 vezes e para.
+16. **Modo claro/escuro:** ao trocar em Configurações, uma foto da janela cobre a troca e some
+    em 260 ms, sem piscar.
+14. **Testes:** o `conftest.py` desliga as animações; `test_animacao.py` liga de novo.
+
+**Consequences**
+- O técnico não precisa mais clicar OK depois de cada aplicação bem-sucedida.
+- Roteiro de máquina real 10.40.
+
+## ADR-088 — Mensagens, topo e leitura num padrão só
+
+**Status:** Accepted — 04/12/2026
+**Module:** pós-16 (pedido do responsável: "Padroniza ai"; "ler ao abrir e só carregar uma vez")
+
+**Context**
+Cada tela mostrava o resultado de um jeito (caixa do Windows, aviso no canto, texto no painel),
+o Atualizar ficava em lugares diferentes, o texto de leitura variava ("Lendo a situação…",
+"Lendo contas…", "Calculando…") e cada tela só lia ao entrar nela, com o técnico esperando.
+
+**Decision**
+1. **Mensagens** (`ui/mensagens.py`), texto sempre puro:
+   - **sucesso**: aviso no canto de baixo da janela, some sozinho (4,5 s; mais com várias linhas);
+   - **aviso**: no canto, fica 10 s, com "Ver detalhes";
+   - **erro**: no canto, **não some sozinho**; "Ver detalhes" e "Fechar";
+   - até 4 avisos empilhados; "Ver detalhes (+N)" abre o texto todo, com Copiar;
+   - **confirmar/escolher**: caixa do Bench com a ação nomeada no botão (o título curto, senão
+     "Confirmar") e **Cancelar como padrão**; ação que apaga ou reinicia tem o botão vermelho;
+   - sem janela visível (antes de entrar), sucesso, aviso e erro abrem a caixa de detalhes.
+   A contagem de "Manter" dos Monitores continua em caixa do Windows (precisa responder em 15 s).
+2. **Topo** (`ui/leitura.py`): toda tela que lê a máquina tem "Lido às HH:MM" e Atualizar no
+   topo, antes do "?". Telas: Contas, Identificação, Wi-Fi, Acesso remoto, Programas, Remover
+   programas, Políticas, USB, Proteção do login, Mouse e teclado, Energia, Inicialização e
+   Limpeza. Tela e papel de parede (duas abas, cada uma com o seu) fica como estava.
+3. **Leitura**: enquanto lê, o topo mostra "Lendo…" e o texto da tela também diz "Lendo…". Na
+   primeira leitura, um esqueleto (blocos cinza no formato de lista, com brilho correndo quando
+   o Windows mostra animações) cobre o conteúdo. Releitura não cobre: a lista anterior fica.
+4. **Ler ao abrir**: 2,5 s depois de entrar, o Bench lê em fila, uma tela por vez, as que ainda
+   não foram lidas. Programas (depende do perfil escolhido) e Limpeza (minutos) só leem ao entrar.
+   Depois de lida, a tela só lê de novo pelo Atualizar ou depois de uma ação (como antes).
+
+**Alternatives considered**
+- Guardar a leitura em disco entre aberturas: a máquina muda entre um uso e outro (é o que o
+  técnico está preparando); a leitura velha enganaria. Rejeitado.
+- Ler todas as telas ao mesmo tempo: muitos PowerShell de uma vez deixam a máquina lenta. Fila.
+- Mexer em cada tela para avisar início e fim da leitura: a janela registra a tela (método que
+  lê e como saber se leu) e `ui/leitura.py` envolve o método e o `_ocupar`. Menos código repetido.
+
+**Consequences**
+- O técnico vê um jeito só de resultado e de leitura; erros não somem antes de serem lidos.
+- Os testes não leem em fila (`conftest.py`) e anotam a caixa de detalhes em vez de abrir.
+- Roteiro de máquina real 10.41.
+
+## ADR-089 — Erros que dizem o que fazer
+
+**Status:** Accepted — 04/12/2026
+**Module:** pós-16 (pedido do responsável)
+
+**Context**
+Várias telas mostravam a frase crua do Windows ou do PowerShell ("Falhou: Acesso negado",
+"Falha do PowerShell (código 1)", mensagem em inglês). O técnico não sabia o próximo passo.
+
+**Decision**
+- `nucleo/erros.py` reconhece os tipos comuns de falha por padrões, em português e em inglês
+  (nome já existe, senha fora da regra, usuário ou senha incorretos, sessão aberta, acesso
+  negado, arquivo em uso, disco cheio, tempo esgotado, servidor fora, item não encontrado,
+  PowerShell com erro) e escreve "o que houve. O que fazer.", mantendo a ação
+  ("Não consegui criar a conta: o nome já existe neste computador. Escolha outro nome.").
+- A frase original vai para "Ver detalhes", sob "Detalhe técnico", e continua no log.
+- Mensagem que já orienta (as do Bench: "Atualize a lista", "crie ou promova outro") fica igual.
+  Falha sem padrão conhecido também fica como veio.
+- Todo erro e aviso passa por aqui (`mensagens.erro`/`aviso`). Leitura ou ação que falha
+  (`_falhou` das telas) mostra o erro no canto e "Falhou: <texto claro>" no estado da tela.
+
+**Consequences**
+- Padrão novo entra em `_REGRAS`, com teste em `test_erros.py`.
+- Roteiro de máquina real 10.42.
+
+## ADR-090 — Desinstalar pelo Acesso remoto
+
+**Status:** Accepted — 04/12/2026
+**Module:** pós-16 (pedido do responsável; escolhas: os três programas, desinstalar e limpar)
+
+**Context**
+GLPI Agent, RustDesk e AnyDesk são protegidos em Remover programas ("É do Acesso remoto"),
+para ninguém tirar sem querer. Mas às vezes o técnico precisa tirar um (trocar AnyDesk por
+RustDesk, máquina que sai da unidade).
+
+**Decision**
+- Botão **Desinstalar** em cada cartão do Acesso remoto, só com administrador e programa
+  instalado, em vermelho e à direita. Confirmação com botão vermelho e Cancelar como padrão,
+  dizendo o que se perde.
+- O comando sai do mesmo plano seguro de Remover programas (ADR-020): MSI pelo ProductCode,
+  senão o desinstalador do registro dentro de Program Files. Só entradas da máquina (HKLM).
+- Se desinstalou, apaga a configuração que o Bench gravou, só em caminhos fixos: GLPI Agent,
+  valores `server` e `tag` de `HKLM\SOFTWARE\GLPI-Agent`; RustDesk, `RustDesk2.toml` e
+  `RustDesk.toml` do serviço; AnyDesk, `%ProgramData%\AnyDesk`. Ponto de reparse é recusado.
+- Em Remover programas os três continuam protegidos; o motivo agora aponta para o Acesso remoto.
+
+**Consequences**
+- Desinstalar o GLPI Agent tira a máquina do inventário do GLPI até reinstalar.
+- Roteiro de máquina real 10.43.
+
+## ADR-091 — Quadro de notas da máquina (pendências)
+
+**Status:** Accepted — 04/12/2026
+**Module:** pós-16 (pedido do responsável; escolhas: só neste PC; Pendente, Fazendo, Feito;
+cartões automáticos das etapas da Configuração, do reinício pendente, dos alertas do Início, do
+Acesso remoto e de Programas)
+
+**Context**
+A máquina passa por mais de um técnico. Quem pega depois não sabe o que ficou pela metade, e o
+Bench já descobre sozinho boa parte do que falta.
+
+**Decision**
+- Tela **Notas** (antes chamada Pendências), no grupo Início, logo abaixo de Início: quadro com três colunas
+  (Pendente, Fazendo, Feito), cartões arrastados com o mouse entre as colunas e dentro delas (a ordem do arquivo é a da
+  tela; cartão novo no fim) ou movidos por Voltar coluna e Avançar
+  coluna; cada cartão é desenhado como nota adesiva (canto arredondado, borda na seleção). O item do
+  menu mostra quantos cartões não estão em Feito.
+- Notas do técnico: texto, nota, cor e o login de quem criou. Editar, Apagar e Limpar Feitos.
+- Cores de bloco de notas (amarelo, verde, azul, rosa, laranja, roxo) escolhidas ao criar ou
+  em Editar; tons claros com texto escuro nos dois temas. Automáticos ficam cinza.
+- Cartões automáticos (⚙): a cada leitura completa de uma fonte (Início, Configuração, Acesso
+  remoto, Programas com o perfil da máquina) o Bench cria o cartão do problema novo, passa para
+  Feito o que sumiu ("Resolvido sozinho") e devolve a Pendente o que voltou. Fonte não lida não
+  mexe nos cartões dela. Um automático em Fazendo fica em Fazendo enquanto o problema existir.
+  Números do texto não contam (alerta "92%" e "93%" é o mesmo cartão).
+- Gravação só local, em `%ProgramData%\ITC\Bench\quadro.json` (comum às contas do PC), com
+  `.tmp` + `replace`; relido a cada ação. Sem segredo: só texto que o técnico escreve. Os 50
+  Feitos mais recentes ficam; os mais velhos saem.
+- Nada vai para a API nem para o GLPI.
+
+**Consequences**
+- Duas contas abertas ao mesmo tempo podem gravar quase juntas; a última vence (a chance é baixa
+  e o pior caso é um cartão a refazer).
+- Roteiro de máquina real 10.44.

@@ -36,7 +36,7 @@ from itc_bench.servicos import contas
 from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.contas import Conta, Feito, Lista
 from itc_bench.servicos.executor import Sensivel
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui import texto as txt
 
 AJUDA = (
@@ -129,11 +129,8 @@ def _bloco(titulo: str) -> tuple[QFrame, QVBoxLayout]:
 
 
 def confirmar(pai: QWidget, titulo: str, texto: str) -> bool:
-    caixa = QMessageBox(QMessageBox.Icon.Question, titulo, texto, parent=pai)
-    caixa.setTextFormat(Qt.TextFormat.PlainText)
-    caixa.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-    caixa.setDefaultButton(QMessageBox.StandardButton.No)
-    return caixa.exec() == QMessageBox.StandardButton.Yes
+    """Caixa do Bench (ADR-088): ação nomeada no botão, Cancelar como padrão."""
+    return mensagens.confirmar(pai, titulo, texto)
 
 
 def marcas(c: Conta, prot: frozenset[str]) -> str:
@@ -287,7 +284,7 @@ class PainelContas(QWidget):
 
         v = QVBoxLayout(self)
         topo = QHBoxLayout()
-        self.estado = _rotulo("Lendo contas…")
+        self.estado = _rotulo("Lendo…")
         self.atualizar = QPushButton("Atualizar")
         self.atualizar.clicked.connect(self.carregar)
         # Filtro (ADR-036): só o que o Bench deixa alterar, ou o resto.
@@ -426,7 +423,7 @@ class PainelContas(QWidget):
         return contas.protegidas(self.obter_cadastros())
 
     def carregar(self) -> None:
-        self.estado.setText("Lendo contas…")
+        self.estado.setText("Lendo…")
         self._ocupar(True)
         tarefa.iniciar(contas.listar, self._recebeu, self._falhou_leitura)
 
@@ -561,18 +558,17 @@ class PainelContas(QWidget):
             texto += " " + ", ".join(feito.alteradas)
         if feito.avisos:
             texto += " Avisos: " + "; ".join(feito.avisos)
-        caixa = QMessageBox(
-            QMessageBox.Icon.Information if feito.ok else QMessageBox.Icon.Warning,
-            "Contas",
-            texto,
-            parent=self,
-        )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        # ADR-088: sucesso some sozinho; com aviso fica mais; erro espera Fechar.
+        if not feito.ok:
+            mensagens.erro(self, texto, "Contas")
+        elif feito.avisos:
+            mensagens.aviso(self, texto)
+        else:
+            mensagens.sucesso(self, texto)
         self.carregar()
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)
         self.carregar()
 

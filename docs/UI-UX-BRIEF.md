@@ -61,7 +61,20 @@ A tela Ajuda separa cada `AJUDA*` em seções sozinha. Para isso, o texto segue 
 - Janela com barra lateral escura (`--ink`), marca no topo, grupos com rótulo em caixa alta,
   rodapé com hostname · usuário e versão.
 - Área principal: trilha (`Grupo › Tela`) e título no topo de 80 px; "?" redondo no canto
-  direito do topo, por último (ADR-040); ações da tela no painel (primária por último).
+  direito do topo, por último (ADR-040); ações da tela no painel (primária por último). O Início
+  usa o mesmo topo (ADR-086), com "Lido às" e Atualizar antes do "?".
+- Animações curtas (ADR-087, `ui/animacao.py`): a tela aparece suave ao trocar (160 ms) e os
+  anéis e barras crescem até o valor (600 ms). Com "Efeitos de animação" desligado no Windows,
+  nada anima. Nenhuma animação bloqueia clique. Linha ciano de 3 px sob o topo enquanto há
+  tarefa em segundo plano.
+- Mensagens (ADR-088, `ui/mensagens.py`): sucesso, aviso e erro no canto de baixo à direita, com
+  ícone ✓ ! ✕; sucesso some em 4,5 s, aviso em 10 s, erro só pelo Fechar; "Ver detalhes" abre o
+  texto inteiro com Copiar. Confirmação é caixa do Bench: ação nomeada no botão, Cancelar como
+  padrão, botão vermelho para apagar, remover ou reiniciar.
+  Erro diz o que houve e o que fazer (ADR-089); a frase do Windows fica em "Ver detalhes".
+- Leitura (ADR-088, `ui/leitura.py`): "Lido às HH:MM" e Atualizar no topo de toda tela que lê;
+  "Lendo…" enquanto lê; na primeira leitura, esqueleto cinza no lugar da lista. Ao entrar, o
+  Bench lê em fila as telas ainda não lidas.
 - Tabelas com coluna de situação em selo colorido (feito, pendente, não iniciado, atenção, crítico).
 - Log ao vivo em fonte mono com horário.
 - Toda lista com caixas de marcar tem **Marcar todos** e **Desmarcar todos** (ou "todas"), nessa

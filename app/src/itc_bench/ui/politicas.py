@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTreeWidget,
@@ -23,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from itc_bench.servicos import contas, politicas
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui import texto as txt
 from itc_bench.ui.contas import _rotulo, confirmar
 
@@ -56,8 +55,9 @@ AJUDA = (
     "Aplica e desfaz restrições do Windows (as “GPOs” do Configurador) por conta ou na "
     "máquina. A lista é fixa no Bench; não vem do cadastro.\n\n"
     "Aplicar\n"
-    "1. Marque os alvos e as políticas. Marcar todas e Desmarcar todas, abaixo de cada lista, "
-    "mudam a lista inteira.\n"
+    "1. Marque as contas e as políticas. Cada lista tem os seus botões: Marcar todas as contas "
+    "e Desmarcar todas as contas embaixo de Contas; Marcar todas as políticas e Desmarcar todas "
+    "as políticas embaixo de Políticas. Cada par muda só a sua lista.\n"
     "2. Aplicar mostra o que muda em cada alvo e pede confirmação.\n"
     "3. Desfazer volta ao padrão do Windows (o ICS volta para Manual).\n"
     "4. Desativar todas desfaz todas as políticas da lista nos alvos marcados, mesmo as "
@@ -155,10 +155,12 @@ class PainelPoliticas(QWidget):
         self.lista_alvos = QListWidget()
         self.lista_alvos.setMaximumWidth(240)
         self.lista_alvos.itemChanged.connect(lambda _: self._mostrar())
+        meio.setSpacing(24)  # duas listas: cada uma com os seus botões, separadas
         coluna_alvos = QVBoxLayout()
+        coluna_alvos.addWidget(_rotulo("Contas"))
         coluna_alvos.addWidget(self.lista_alvos, 1)
         coluna_alvos.addWidget(
-            marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas")
+            marcar.botoes(lambda: marcar.da_lista(self.lista_alvos), plural="todas", de="as contas")
         )
         meio.addLayout(coluna_alvos)
         self.arvore = QTreeWidget()
@@ -166,10 +168,13 @@ class PainelPoliticas(QWidget):
         self.arvore.setColumnWidth(0, 280)
         self.arvore.setColumnWidth(1, 110)
         coluna_politicas = QVBoxLayout()
+        coluna_politicas.addWidget(_rotulo("Políticas" if not usb else "Política"))
         coluna_politicas.addWidget(self.arvore, 1)
         # Marcar e desmarcar todas (ADR-033, padrão do ADR-085): só na tela Políticas; a USB tem
         # uma política só. Só a tela muda: vale sem administrador.
-        self.marcar_politicas = marcar.botoes(lambda: marcar.da_arvore(self.arvore), plural="todas")
+        self.marcar_politicas = marcar.botoes(
+            lambda: marcar.da_arvore(self.arvore), plural="todas", de="as políticas"
+        )
         self.b_marcar_todas = self.marcar_politicas.sim
         self.b_desmarcar_todas = self.marcar_politicas.nao
         if not usb:
@@ -213,7 +218,7 @@ class PainelPoliticas(QWidget):
 
     def carregar(self, fechados: bool) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         admin = self.admin
 
         def ler() -> tuple[list[politicas.Alvo], politicas.Leitura, bool]:
@@ -314,7 +319,7 @@ class PainelPoliticas(QWidget):
             grupo.addChild(item)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._fim()
         self._ocupar(False)
 
@@ -454,11 +459,7 @@ class PainelPoliticas(QWidget):
         self.carregar(False)
 
     def _aviso(self, texto: str, *, erro: bool = True) -> None:
-        caixa = QMessageBox(
-            QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
-            "USB" if self.usb else "Políticas",
-            texto,
-            parent=self,
+        """Resultado (ADR-088): sucesso some sozinho; erro fica até Fechar."""
+        mensagens.resultado(
+            self, texto, ok=not erro, titulo="USB" if self.usb else "Políticas" if erro else None
         )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()

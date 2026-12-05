@@ -256,12 +256,6 @@ def test_sem_admin_avisa_e_inventario_desativado(qtbot, monkeypatch, modo):
     assert not w.b_inventario.isEnabled()
 
 
-def test_botao_de_ajuda_emite_sinal(qtbot, monkeypatch):
-    w = _painel(qtbot, monkeypatch, inicio.Painel(MAQUINA, ()))
-    with qtbot.waitSignal(w.ajuda, timeout=500):
-        w.b_ajuda.click()
-
-
 def test_quatro_colunas_iguais(qtbot, monkeypatch):
     """A divisão da coluna da direita desce reta: as três faixas usam as mesmas colunas."""
     w = _painel(qtbot, monkeypatch, inicio.Painel(MAQUINA, ()))

@@ -11,18 +11,18 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
-    QMessageBox,
+    QLabel,
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
-from itc_bench.servicos import instaladores, remoto
+from itc_bench.servicos import desinstalar, instaladores, remoto
 from itc_bench.servicos.cadastros import Cadastros
-from itc_bench.ui import tarefa
+from itc_bench.ui import mensagens, tarefa, tema
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA = (
@@ -30,7 +30,11 @@ AJUDA = (
     "Servidores, chave e senhas vêm do cadastro (Configurações › Servidores); os instaladores, "
     "de Configurações › Instaladores. Senhas nunca aparecem na tela.\n\n"
     "Instalar\n"
-    "1. Confira em cada cartão a versão instalada e a do cadastro, o serviço e a configuração.\n"
+    "1. Confira em cada cartão o selo ao lado do nome (Em dia, Desatualizado, Não instalado, "
+    "Serviço parado, Cadastro incompleto, Configuração diferente ou Mais novo que o cadastro), "
+    "a versão instalada e a do cadastro, o serviço e a configuração. O ID do RustDesk e do "
+    "AnyDesk fica à direita, em destaque, e dá para selecionar e copiar. Avisos aparecem numa "
+    "lista embaixo; Últimas ações só aparece depois da primeira ação.\n"
     "2. Clique em Instalar, Atualizar ou Reconfigurar. A confirmação mostra o servidor (e a tag, "
     "no GLPI); ao instalar ou atualizar, também o arquivo, o SHA-256 e o comando. O Bench baixa "
     "o instalador, confere o SHA-256 e só então executa.\n"
@@ -54,6 +58,13 @@ AJUDA = (
     "Cancelar\n"
     "Vale entre passos, no download e nas esperas. O instalador do Windows não é interrompido no "
     "meio: o cancelamento acontece depois dele.\n\n"
+    "Desinstalar\n"
+    "O botão Desinstalar (à direita, em vermelho) aparece em cada cartão com o programa "
+    "instalado. Depois de confirmar, o Bench roda o desinstalador do próprio programa e apaga a "
+    "configuração que gravou: no GLPI Agent, o servidor e a tag no registro; no RustDesk, o "
+    "servidor, a chave e a senha do serviço; no AnyDesk, a pasta de configuração do serviço em "
+    "ProgramData. Sem ele, a máquina sai do inventário ou do acesso remoto. Para voltar, use "
+    "Instalar. Em Remover programas estes três continuam protegidos.\n\n"
     "Forçar inventário\n"
     "Pede ao GLPI Agent desta máquina que envie o inventário agora.\n\n"
     "Cadastro incompleto\n"
@@ -76,14 +87,95 @@ class _Sinais(QObject):
     texto = Signal(str)
 
 
-class Cartao(QGroupBox):
+ICONE: dict[remoto.Programa, str] = {
+    "GLPI Agent": "inventario",
+    "RustDesk": "remoto",
+    "AnyDesk": "remoto",
+}
+NL = chr(10)
+
+
+def selo(s: remoto.Situacao) -> tuple[str, str]:
+    """(texto, estado) do selo no topo do cartão: o mais grave primeiro."""
+    if not s.instalada:
+        return "Não instalado", "err"
+    if s.servico != "Running":
+        return "Serviço parado", "err"
+    if s.falta:
+        return "Cadastro incompleto", "warn"
+    if s.comparacao == "velha":
+        return "Desatualizado", "warn"
+    if s.config == "diferente":
+        return "Configuração diferente", "warn"
+    if s.comparacao == "nova":
+        return "Mais novo que o cadastro", "warn"
+    return "Em dia", "ok"
+
+
+class _Dado(QWidget):
+    """Rótulo pequeno em cima, valor embaixo."""
+
+    def __init__(self, nome: str) -> None:
+        super().__init__()
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(1)
+        r = QLabel(nome)
+        r.setObjectName("dica")
+        self.valor = QLabel("—")
+        self.valor.setObjectName("remotoValor")
+        self.valor.setTextFormat(Qt.TextFormat.PlainText)
+        self.valor.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        v.addWidget(r)
+        v.addWidget(self.valor)
+
+
+class Cartao(QFrame):
     def __init__(self, programa: remoto.Programa) -> None:
-        super().__init__(programa)
+        super().__init__()
+        self.setObjectName("cartao")
         self.programa = programa
         v = QVBoxLayout(self)
-        self.info = _rotulo("Lendo…")
+        v.setContentsMargins(18, 14, 18, 14)
+        v.setSpacing(10)
+
+        topo = QHBoxLayout()
+        topo.setSpacing(10)
+        icone = QLabel()
+        icone.setPixmap(
+            tema.pixmap(tema.svg(f"icones/{ICONE[programa]}.svg", tema.atual().destaque), 24)
+        )
+        icone.setFixedSize(26, 26)
+        nome = QLabel(programa)
+        nome.setObjectName("remotoNome")
+        self.selo = QLabel("Lendo…")
+        self.selo.setObjectName("seloEnergia")
+        self.id_remoto = QLabel("")
+        self.id_remoto.setObjectName("remotoId")
+        self.id_remoto.setTextFormat(Qt.TextFormat.PlainText)
+        self.id_remoto.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        topo.addWidget(icone)
+        topo.addWidget(nome)
+        topo.addWidget(self.selo, 0, Qt.AlignmentFlag.AlignVCenter)
+        topo.addStretch()
+        topo.addWidget(self.id_remoto)
+        v.addLayout(topo)
+
+        dados = QHBoxLayout()
+        dados.setSpacing(32)
+        self.versao, self.cadastro = _Dado("Instalado"), _Dado("Cadastro")
+        self.servico, self.config = _Dado("Serviço"), _Dado("Configuração")
+        for d in (self.versao, self.cadastro, self.servico, self.config):
+            dados.addWidget(d)
+        dados.addStretch()
+        v.addLayout(dados)
+
+        self.info = _rotulo("")  # avisos e detalhes, um por linha
+        self.info.setObjectName("remotoAvisos")
         self.info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.info.hide()
         v.addWidget(self.info)
+
         linha = QHBoxLayout()
         self.principal = QPushButton("Instalar")
         self.principal.setObjectName("primario")
@@ -95,27 +187,48 @@ class Cartao(QGroupBox):
             self.inventario = QPushButton("Forçar inventário")
             linha.addWidget(self.inventario)
         linha.addStretch()
+        # ADR-090: desinstala e apaga a configuração; à direita, longe do Instalar.
+        self.desinstalar = QPushButton("Desinstalar")
+        self.desinstalar.setObjectName("perigo")
+        linha.addWidget(self.desinstalar)
         v.addLayout(linha)
         self.situacao: remoto.Situacao | None = None
 
     def mostrar(self, s: remoto.Situacao) -> None:
         self.situacao = s
-        partes = [
-            f"Instalado: {s.instalada or 'não'}"
-            + (f" · cadastro: {s.cadastro}" if s.cadastro else ""),
-            f"Serviço: {SERVICO_ROTULO.get(s.servico, s.servico or 'ausente')}",
-        ]
-        if s.config:
-            partes.append(f"Configuração: {CONFIG_ROTULO[s.config]}")
-        if s.id_remoto:
-            partes.append(f"ID: {s.id_remoto}")
+        texto, estado = selo(s)
+        self.selo.setText(texto)
+        self.selo.setProperty("estado", estado)
+        self.selo.style().polish(self.selo)
+        self.versao.valor.setText(s.instalada or "não")
+        self.cadastro.valor.setText(s.cadastro or "—")
+        self.servico.valor.setText(SERVICO_ROTULO.get(s.servico, s.servico or "ausente"))
+        self.config.valor.setText(CONFIG_ROTULO[s.config] or "—")
+        self.config.setVisible(bool(s.config))
+        self.id_remoto.setText(f"ID: {s.id_remoto}" if s.id_remoto else "")
+        avisos = []
         if s.comparacao == "nova":
-            partes.append("Versão instalada mais nova que o cadastro: atualize o cadastro.")
-        partes += list(s.detalhes)
+            avisos.append("Versão instalada mais nova que o cadastro: atualize o cadastro.")
+        avisos += list(s.detalhes)
         if s.falta:
-            partes.append(f"Falta: {s.falta}")
-        self.info.setText("\n".join(partes))
+            avisos.append(f"Falta: {s.falta}")
+        self.info.setText(NL.join(f"• {a}" for a in avisos))
+        self.info.setVisible(bool(avisos))
         self.principal.setText(acao_rotulo(s.comparacao))
+
+    def texto(self) -> str:
+        """Tudo o que o cartão mostra, para teste e leitura."""
+        partes = [self.selo.text(), self.id_remoto.text(), self.info.text()]
+        for d in (self.versao, self.cadastro, self.servico, self.config):
+            partes.append(d.valor.text())
+        return NL.join(partes)
+
+
+PERDE: dict[remoto.Programa, str] = {
+    "GLPI Agent": "A máquina para de mandar inventário ao GLPI.",
+    "RustDesk": "O suporte deixa de acessar a máquina pelo RustDesk.",
+    "AnyDesk": "O suporte deixa de acessar a máquina pelo AnyDesk.",
+}
 
 
 def acao_rotulo(comparacao: remoto.Comparacao | None) -> str:
@@ -123,6 +236,8 @@ def acao_rotulo(comparacao: remoto.Comparacao | None) -> str:
 
 
 class PainelRemoto(QWidget):
+    situacoes = Signal(object)  # dict[Programa, Situacao] lido, para o quadro (ADR-091)
+
     def __init__(
         self,
         admin: bool,
@@ -152,14 +267,23 @@ class PainelRemoto(QWidget):
             c = Cartao(programa)
             c.principal.clicked.connect(lambda _=False, p=programa: self._executar(p, None))
             c.arquivo.clicked.connect(lambda _=False, p=programa: self._escolher(p))
+            c.desinstalar.clicked.connect(lambda _=False, p=programa: self._desinstalar(p))
             if c.inventario is not None:
                 c.inventario.clicked.connect(self._inventario)
             self.cartoes[programa] = c
             v.addWidget(c)
+        # Últimas ações: só aparece depois da primeira; até lá os cartões ficam no topo.
+        self.registro_titulo = QLabel("Últimas ações")
+        self.registro_titulo.setObjectName("rotulo")
         self.registro = QPlainTextEdit()
+        self.registro.setObjectName("log")
         self.registro.setReadOnly(True)
         self.registro.setMaximumBlockCount(500)
+        self.registro_titulo.hide()
+        self.registro.hide()
+        v.addWidget(self.registro_titulo)
         v.addWidget(self.registro, 1)
+        v.addStretch(1)
         baixo = QHBoxLayout()
         self.b_cancelar = QPushButton("Cancelar")
         self.b_cancelar.clicked.connect(self._cancelar)
@@ -178,7 +302,7 @@ class PainelRemoto(QWidget):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo a situação…")
+        self.estado.setText("Lendo…")
         cadastros, unidade, admin = self.obter_cadastros(), self.obter_unidade(), self.admin
         tarefa.iniciar(
             lambda: remoto.situacao(cadastros, unidade, admin=admin), self._recebeu, self._falhou
@@ -188,16 +312,20 @@ class PainelRemoto(QWidget):
         self.lido = True
         for programa, s in situacoes.items():
             self.cartoes[programa].mostrar(s)
+        self.situacoes.emit(situacoes)
         sem = self.obter_cadastros() is None
         self.estado.setText("Sem cadastros: conecte, entre e sincronize." if sem else "")
         self._ocupar(False)
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._fim()
         self._ocupar(False)
 
     def _registrar(self, texto: str) -> None:
+        if self.registro.isHidden():
+            self.registro_titulo.show()
+            self.registro.show()
         self.registro.appendPlainText(texto)
 
     # ------------------------------------------------------------ botões
@@ -211,6 +339,9 @@ class PainelRemoto(QWidget):
             c.arquivo.setEnabled(
                 pronto
                 and acao_rotulo(c.situacao.comparacao if c.situacao else None) != "Reconfigurar"
+            )
+            c.desinstalar.setEnabled(
+                self.admin and not ocupado and c.situacao is not None and bool(c.situacao.instalada)
             )
             if c.inventario is not None:
                 c.inventario.setEnabled(
@@ -309,6 +440,21 @@ class PainelRemoto(QWidget):
 
         tarefa.iniciar(rodar, self._feito, self._falhou)
 
+    def _desinstalar(self, programa: remoto.Programa) -> None:
+        if not mensagens.escolher(
+            self,
+            f"Desinstalar {programa}",
+            f"{programa} sai desta máquina e a configuração gravada pelo Bench é apagada. "
+            f"{PERDE[programa]}\n\nPara voltar, use Instalar neste cartão.",
+            "Desinstalar",
+            "Cancelar",
+            perigo=True,
+        ):
+            return
+        self._ocupar(True)
+        self._registrar(f"— {programa}: desinstalar")
+        tarefa.iniciar(lambda: desinstalar.remover_remoto(programa), self._feito, self._falhou)
+
     def _inventario(self) -> None:
         self._ocupar(True)
         tarefa.iniciar(remoto.forcar_inventario, self._feito, self._falhou)
@@ -323,11 +469,5 @@ class PainelRemoto(QWidget):
         self.carregar()
 
     def _aviso(self, texto: str, *, erro: bool = True) -> None:
-        caixa = QMessageBox(
-            QMessageBox.Icon.Warning if erro else QMessageBox.Icon.Information,
-            "Acesso remoto",
-            texto,
-            parent=self,
-        )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
+        """Resultado (ADR-088): sucesso some sozinho; erro fica até Fechar."""
+        mensagens.resultado(self, texto, ok=not erro, titulo="Acesso remoto" if erro else None)

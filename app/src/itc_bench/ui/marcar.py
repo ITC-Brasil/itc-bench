@@ -98,7 +98,8 @@ class Botoes(QWidget):
     """Linha padrão (ADR-085): Marcar e Desmarcar, à esquerda, logo abaixo da lista.
 
     `plural="todas"` para nome feminino. `setEnabled(False)` desativa os dois enquanto a tela
-    trabalha. `depois` roda depois de mudar, por exemplo para recontar.
+    trabalha. `depois` roda depois de mudar, por exemplo para recontar. `de` diz a que lista os
+    botões pertencem quando a tela tem duas ("Marcar todas as contas").
     """
 
     def __init__(
@@ -107,8 +108,10 @@ class Botoes(QWidget):
         *,
         plural: str = "todos",
         depois: Callable[[], None] | None = None,
+        de: str = "",
     ) -> None:
         super().__init__()
+        plural = f"{plural} {de}".strip()
         self._itens, self._depois = itens, depois
         linha = QHBoxLayout(self)
         linha.setContentsMargins(0, 0, 0, 0)
@@ -133,5 +136,6 @@ def botoes(
     *,
     plural: str = "todos",
     depois: Callable[[], None] | None = None,
+    de: str = "",
 ) -> Botoes:
-    return Botoes(itens, plural=plural, depois=depois)
+    return Botoes(itens, plural=plural, depois=depois, de=de)

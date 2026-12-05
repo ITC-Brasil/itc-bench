@@ -275,7 +275,7 @@ def test_tela_opcao_sufixo_junto_dos_turnos(qtbot, monkeypatch):
     pedidos: list[bool] = []
     monkeypatch.setattr(tela, "confirmar", lambda *_: True)
     monkeypatch.setattr(tela, "escolher", lambda *_: False)
-    monkeypatch.setattr(tela.QMessageBox, "exec", lambda _self: 0)
+    monkeypatch.setattr(tela.mensagens, "aviso", lambda *_a, **_k: None)
 
     def configurar(nome, turnos, sufixo, *, com_sufixo, **_):
         pedidos.append(com_sufixo)
@@ -313,7 +313,7 @@ def test_tela_todas_existentes(qtbot, monkeypatch):
 def falsos_de_tela(monkeypatch, respostas, reinicios):
     monkeypatch.setattr(tela, "confirmar", lambda *_: True)
     monkeypatch.setattr(tela, "escolher", lambda _p, titulo, *_: respostas.append(titulo) or False)
-    monkeypatch.setattr(tela.QMessageBox, "exec", lambda _self: 0)
+    monkeypatch.setattr(tela.mensagens, "aviso", lambda *_a, **_k: None)
     monkeypatch.setattr(identificacao, "reiniciar", lambda **_: reinicios.append(True))
 
 

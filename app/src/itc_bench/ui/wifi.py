@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QHeaderView,
-    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -27,7 +26,7 @@ from itc_bench.nucleo import wlan
 from itc_bench.nucleo.log import log
 from itc_bench.servicos import executor, perfis, wifi
 from itc_bench.servicos.cadastros import Cadastros, Rede
-from itc_bench.ui import marcar, tarefa
+from itc_bench.ui import marcar, mensagens, tarefa
 from itc_bench.ui.contas import _rotulo, confirmar
 
 AJUDA = (
@@ -136,7 +135,7 @@ class PainelWifi(QWidget):
         topo.addWidget(self.b_windows)
         topo.addWidget(self.atualizar)
         v.addLayout(topo)
-        self.estado = _rotulo("Lendo as redes…")
+        self.estado = _rotulo("Lendo…")
         v.addWidget(self.estado)
         if not admin:
             v.addWidget(_rotulo("Sem administrador: só leitura, sem conferir a senha."))
@@ -217,7 +216,7 @@ class PainelWifi(QWidget):
 
     def carregar(self) -> None:
         self._ocupar(True)
-        self.estado.setText("Lendo as redes…")
+        self.estado.setText("Lendo…")
         cadastros = self.obter_cadastros()
         redes, admin = (cadastros.redes if cadastros else ()), self.admin
         tarefa.iniciar(lambda: ler(redes, admin), self._recebeu, self._falhou)
@@ -246,7 +245,7 @@ class PainelWifi(QWidget):
         self._mostrar()
 
     def _falhou(self, motivo: str) -> None:
-        self.estado.setText(f"Falhou: {motivo}")
+        self.estado.setText(mensagens.falha(self, motivo))
         self._ocupar(False)
 
     def _mostrar(self) -> None:
@@ -399,14 +398,10 @@ class PainelWifi(QWidget):
             partes.append(f"{len(resumo.puladas)} com cadastro inválido, não instalada(s).")
         if resumo.canceladas:
             partes.append(f"{len(resumo.canceladas)} cancelada(s).")
-        caixa = QMessageBox(
-            QMessageBox.Icon.Warning if resumo.falhas else QMessageBox.Icon.Information,
-            "Wi-Fi",
-            "\n".join(partes),
-            parent=self,
+        texto = "\n".join(partes)
+        mensagens.resultado(
+            self, texto, ok=not resumo.falhas, titulo="Wi-Fi" if resumo.falhas else None
         )
-        caixa.setTextFormat(Qt.TextFormat.PlainText)
-        caixa.open()
         self.carregar()
 
     def _falhou_acao(self, motivo: str) -> None:
