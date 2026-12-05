@@ -4216,3 +4216,57 @@ Bench já descobre sozinho boa parte do que falta.
 - Duas contas abertas ao mesmo tempo podem gravar quase juntas; a última vence (a chance é baixa
   e o pior caso é um cartão a refazer).
 - Roteiro de máquina real 10.44.
+
+## ADR-092 — Configurações em cartões, com modo Sistema e sincronização automática
+
+**Status:** Accepted — 05/12/2026
+**Module:** pós-16 (pedido do responsável, a partir de um esboço de Configurações)
+
+**Context**
+Trocar claro/escuro (ADR-037) só dava em Configurações, numa lista. O esboço do responsável
+mostra Configurações em cartões (Esta máquina, Aparência, Sincronização) e pede uma chave de
+modo visível em qualquer lugar do app, sem quebrar o layout.
+
+**Decision**
+- Sem chave de modo na barra lateral: foi feita e testada, mas o responsável achou que pesava
+  no visual; o modo troca só em Configurações › Aparência. A chave desenhada (`ui/chave.py`,
+  animação do ADR-087) ficou para Sincronizar automaticamente.
+- Configurações numa coluna central: cartão amarelo **Confira a unidade desta máquina**
+  quando o nome do computador indica outra unidade (Usar troca; Manter deixa e não pergunta
+  mais até fechar), cartões Esta máquina (Unidade e Nome do computador, só leitura), Aparência
+  (Escuro, Claro, Sistema), Sincronização (Sincronizar agora e a chave **Sincronizar
+  automaticamente**, ligada por padrão, que controla só o ciclo de 30 min; o login sempre
+  sincroniza) e Cadastro central com **Abrir →**, que mostra as abas numa subpágina com
+  "← Configurações".
+- **Sistema** segue `AppsUseLightTheme` do Windows (lido ao abrir e ao escolher); erro na
+  leitura vale claro. Os botões gravam nas preferências do
+  usuário, por escrita atômica.
+- Não entra do esboço: revelar senha no cadastro (o Bench mostra segredo só como `••••••••`,
+  ADR-014) nem os cartões por serviço da aba Servidores.
+
+**Consequences**
+- Roteiro de máquina real 10.45.
+
+## ADR-093 — Lista de Políticas em cartão com selos
+
+**Status:** Accepted — 05/12/2026
+**Module:** pós-16 (pedido do responsável, a partir de um esboço da tela Políticas)
+
+**Context**
+A lista de políticas era uma árvore com colunas Política, Escopo e Situação; a situação vinha
+num texto longo por conta, difícil de ler de relance.
+
+**Decision**
+- A lista vira um cartão: título **Políticas · marcadas/total**, botões **Marcar todas** e
+  **Desmarcar todas** no rodapé (os do ADR-085, com o nome completo como nome acessível e
+  dica), grupos em caixa
+  alta, linha marcada com fundo do destaque.
+- Cada linha tem selos: o escopo e a contagem de alvos por situação (verde aplicada; laranja não
+  aplicada ou diferente; neutro não lida; vermelho sem acesso). O texto completo por conta fica
+  na dica dos selos.
+- Contas também em cartão estreito (300 px), com **Contas · marcadas/total** e os mesmos
+  dois botões curtos no rodapé, no lugar dos botões largos de antes, que abriam um vão entre as listas e cortavam
+  o Desmarcar. Ações (Aplicar, Desfazer, Desativar todas) e o registro não mudam.
+
+**Consequences**
+- Nenhuma regra muda; só a tela. Roteiro de máquina real 10.46.

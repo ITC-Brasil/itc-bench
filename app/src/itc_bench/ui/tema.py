@@ -253,6 +253,12 @@ def _arquivo(nome: str) -> str:
     return str(RECURSOS.joinpath("icones", f"{nome}.svg")).replace("\\", "/")
 
 
+def _alfa(cor: str, alfa: float) -> str:
+    """#RRGGBB com transparência, para fundos tingidos (aviso da unidade, ADR-092)."""
+    r, g, b = (int(cor[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r}, {g}, {b}, {round(alfa * 255)})"
+
+
 def qss(p: Paleta) -> str:
     return f"""
 * {{ font-family: "{CORPO}"; }}
@@ -345,6 +351,33 @@ QTreeView#ajudaIndice::item {{ padding: 5px 4px; }}
 #vazio {{ font: 400 13px "{CORPO}"; color: {p.mute}; }}
 #dica {{ font: 400 11.5px "{CORPO}"; color: {p.trilha}; }}
 #separador {{ background: {p.linha}; }}
+QPushButton#segmento {{ min-width: 72px; padding: 8px 16px; }}
+QPushButton#segmento:checked {{ color: {p.destaque}; border: 1px solid {p.destaque};
+    background: {p.selecao}; font-weight: 700; }}
+#cartaoAviso {{ font: 500 12.5px "{CORPO}"; color: {p.texto}; background: {p.superficie};
+    border: 1px solid {p.warn}; border-left: 4px solid {p.warn}; border-radius: 10px;
+    padding: 10px 14px; }}
+QLineEdit#somenteLeitura {{ border-style: dashed; color: {p.mute}; }}
+#avisoUnidade {{ background: {_alfa(p.warn, 0.12)}; border: 1px solid {_alfa(p.warn, 0.45)};
+    border-radius: 12px; }}
+#avisoIcone {{ font: 700 18px "{CORPO}"; color: {p.warn}; }}
+#avisoTitulo {{ font: 700 13px "{DISPLAY}"; color: {p.warn}; }}
+#avisoTexto {{ font: 400 12.5px "{CORPO}"; color: {p.texto}; }}
+QPushButton#avisoPrimario {{ background: {p.warn}; color: #1F1A10; border: none;
+    font-weight: 700; padding: 9px 16px; border-radius: 8px; }}
+QPushButton#avisoSecundario {{ background: transparent; color: {p.warn};
+    border: 1px solid {_alfa(p.warn, 0.5)}; font-weight: 700; padding: 9px 16px;
+    border-radius: 8px; }}
+#pontoSinc {{ background: {p.idle}; border-radius: 4px; }}
+#pontoSinc[estado="ok"] {{ background: {p.destaque}; }}
+QPushButton#link {{ background: transparent; border: none; color: {p.destaque};
+    font-weight: 700; padding: 4px 2px; }}
+QPushButton#link:hover {{ text-decoration: underline; }}
+QPushButton#suave {{ background: {_alfa(p.destaque, 0.14)}; color: {p.destaque};
+    border: 1px solid {_alfa(p.destaque, 0.45)}; font-weight: 700; padding: 9px 18px; }}
+QPushButton#suave:disabled {{ color: {p.mute}; background: transparent; border-color: {p.linha}; }}
+QScrollArea#rolagemLimpa, QScrollArea#rolagemLimpa > QWidget > QWidget {{
+    background: transparent; }}
 QComboBox#tempoEnergia {{ min-width: 190px; }}
 QComboBox#tempoEnergia[mudou="true"] {{ border: 2px solid {p.destaque}; }}
 #seloEnergia {{ font: 600 11.5px "{CORPO}"; padding: 3px 12px; border-radius: 11px;
@@ -352,7 +385,18 @@ QComboBox#tempoEnergia[mudou="true"] {{ border: 2px solid {p.destaque}; }}
 #seloEnergia[estado="ok"] {{ color: {p.ok}; background: {p.ok_fundo}; }}
 #seloEnergia[estado="warn"] {{ color: {p.warn}; background: {p.alternada}; }}
 #seloEnergia[estado="err"] {{ color: {p.err}; background: {p.err_fundo}; }}
-#remotoNome {{ font: 800 16px "{DISPLAY}"; color: {p.texto}; }}
+#cartaoPoliticas {{ background: {p.superficie}; border: 1px solid {p.linha};
+    border-radius: 12px; }}
+QTreeWidget#listaPoliticas, QListWidget#listaPoliticas {{ background: transparent; border: none; }}
+QTreeWidget#listaPoliticas::item, QListWidget#listaPoliticas::item {{ padding: 6px 6px; }}
+QTreeWidget#listaPoliticas::item:selected, QListWidget#listaPoliticas::item:selected {{
+    background: transparent; color: {p.texto}; }}
+#selosPolitica {{ background: transparent; }}
+#seloPolitica {{ font: 600 11px "{CORPO}"; padding: 3px 10px; border-radius: 10px; border: none;
+    color: {p.trilha}; background: {p.alternada}; }}
+#seloPolitica[estado="ok"] {{ color: {p.ok}; background: {p.ok_fundo}; }}
+#seloPolitica[estado="warn"] {{ color: {p.warn}; background: {_alfa(p.warn, 0.14)}; }}
+#seloPolitica[estado="err"] {{ color: {p.err}; background: {p.err_fundo}; }}
 #remotoValor {{ font: 600 13px "{CORPO}"; color: {p.texto}; }}
 #remotoId {{ font: 700 15px "{DISPLAY}"; color: {p.texto}; }}
 #remotoAvisos {{ font: 400 12px "{CORPO}"; color: {p.mute}; background: {p.alternada};

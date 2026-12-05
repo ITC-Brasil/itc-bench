@@ -107,10 +107,11 @@ def test_configuracoes_emite_o_modo(qapp):
     tema.aplicar(QApplication.instance(), "escuro")
     painel = PainelConfiguracoes()
     painel.mostrar(None, "sem cópia", [], None, False)
-    assert painel.modo.currentData() == "escuro"
+    painel.marcar_modo("escuro")  # a janela marca pela preferência (ADR-092)
+    assert painel.botoes_modo["escuro"].isChecked()
     recebidos: list[str] = []
     painel.modo_escolhido.connect(recebidos.append)
-    painel.modo.activated.emit(painel.modo.findData("claro"))
+    painel.botoes_modo["claro"].click()
     assert recebidos == ["claro"]
 
 
