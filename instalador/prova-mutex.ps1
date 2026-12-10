@@ -20,11 +20,12 @@ try {
 `$criado = `$false
 try { `$m = [Threading.Mutex]::new(`$false, '$Nome', [ref]`$criado); "criado=`$criado" | Set-Content '$marca' }
 catch { "erro=`$(`$_.Exception.GetType().Name)" | Set-Content '$marca' }
-Start-Sleep 120
+Start-Sleep 300
 "@
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($codigo))
     $p = Start-Process powershell.exe -Credential $cred -ArgumentList '-NoProfile', '-EncodedCommand', $enc -PassThru -WindowStyle Hidden
-    for ($i = 0; $i -lt 30 -and -not (Test-Path $marca); $i++) { Start-Sleep 1 }
+    # O primeiro logon do usuário novo cria o perfil e pode passar de 30 s no runner.
+    for ($i = 0; $i -lt 120 -and -not (Test-Path $marca) -and -not $p.HasExited; $i++) { Start-Sleep 1 }
     $resultado = if (Test-Path $marca) { Get-Content $marca } else { 'sem resposta' }
     Write-Output "usuario comum: $resultado"
     $criou = $resultado -eq 'criado=True'
