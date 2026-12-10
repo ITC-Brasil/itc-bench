@@ -282,6 +282,6 @@ def test_escolha_manual_vale_mais_que_o_nome(qtbot, monkeypatch, tmp_path):
     j.escolher_unidade("UM-01")
     j._atualizar_rodape()
     assert j.unidade == "UM-01"
-    assert "indica a unidade BSBIA01, mas esta máquina está em UM-01" in (
-        j.configuracoes.aviso.text()
+    assert "indica a unidade BSBIA01, mas esta máquina está em UM-01" in (  # cartão Usar/Manter
+        j.configuracoes.conflito_texto.text()
     )

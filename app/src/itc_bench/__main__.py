@@ -119,7 +119,7 @@ def main() -> int:
         log.error("%s", erro_acl)
 
     app = QApplication(argv)
-    tema.aplicar(app, preferencias.modo())
+    tema.aplicar(app, preferencias.efetivo(preferencias.modo()))
     if erro_acl:
         txt.aviso(None, "ITC Bench", f"{erro_acl}\n\nDetalhes em {arquivo}.")
     dev = "--dev" in argv

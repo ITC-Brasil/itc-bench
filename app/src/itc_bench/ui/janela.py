@@ -272,6 +272,7 @@ class Janela(QMainWindow):
             log.error("Unidade da máquina ilegível no registro: %s", erro)
             self.unidade = None
         self.unidade_manual = False  # o técnico escolheu nesta sessão (ADR-048)
+        self.manter_conflito = False  # "Manter" no aviso da unidade (ADR-092)
         self.unidade_pelo_nome: str | None = None  # código identificado pelo nome
         self.setWindowTitle("ITC Bench")
         self.setWindowIcon(tema.icone_janela())
@@ -358,7 +359,7 @@ class Janela(QMainWindow):
         self.validade.timeout.connect(self.sessao_expirada)
         self.sincronia = QTimer(self)
         self.sincronia.setInterval(SINCRONIA_MS)
-        self.sincronia.timeout.connect(self.sincronizar)
+        self.sincronia.timeout.connect(self._sincronia_auto)
         self.sincronia.timeout.connect(self.reenviar_fila)
         self._atualizar_rodape()
         self.entrar.verificar_api()
@@ -395,22 +396,27 @@ class Janela(QMainWindow):
                 self.unidade,
                 self.entrada is not None and self.entrada.sessao is not None and bool(self.base),
             )
+            self.configuracoes.mostrar_conflito(self.conflito_unidade())
+
+    def conflito_unidade(self) -> tuple[str, str, str] | None:
+        """ADR-048/092: nome do computador indica outra unidade e o técnico ainda não decidiu."""
+        if self.manter_conflito or not self.unidade:
+            return None
+        nome = cadastros.nome_do_computador()
+        pelo_nome = cadastros.unidade_pelo_nome(self.cadastros, nome)
+        if pelo_nome is None or pelo_nome.codigo == self.unidade:
+            return None
+        return nome, pelo_nome.codigo, self.unidade
 
     def _avisos_cadastros(self) -> list[str]:
         avisos = []
         nome = cadastros.nome_do_computador()
-        pelo_nome = cadastros.unidade_pelo_nome(self.cadastros, nome)
         if self.unidade_pelo_nome and self.unidade == self.unidade_pelo_nome:
             avisos.append(
                 f"Unidade identificada pelo nome do computador ({nome}). Para trocar, escolha "
-                "outra acima."
+                "outra em Unidade, abaixo."
             )
-        elif pelo_nome is not None and self.unidade and pelo_nome.codigo != self.unidade:
-            avisos.append(
-                f"O nome do computador ({nome}) indica a unidade {pelo_nome.codigo}, mas esta "
-                f"máquina está em {self.unidade}. Confira e, se for o caso, escolha "
-                f"{pelo_nome.codigo} acima."
-            )
+        # O nome indicando outra unidade vai no cartão com Usar/Manter (conflito_unidade).
         if self.cadastros is None:
             if self.armazem.aviso == "vencido":
                 avisos.append(
@@ -445,10 +451,12 @@ class Janela(QMainWindow):
         return avisos
 
     def escolher_modo(self, modo: str) -> None:
-        """Claro ou escuro (ADR-037): troca na hora e grava nas preferências do usuário."""
+        """Claro, escuro ou sistema (ADR-037, ADR-092): troca na hora e grava a escolha."""
+        efetivo = preferencias.efetivo(modo)
+        self.configuracoes.marcar_modo(modo)
         app = QApplication.instance()
-        if isinstance(app, QApplication):
-            animacao.trocar_suave(self, lambda: tema.trocar(app, modo))  # ADR-087
+        if isinstance(app, QApplication) and efetivo != tema.atual().nome:
+            animacao.trocar_suave(self, lambda: tema.trocar(app, efetivo))  # ADR-087
         try:
             preferencias.gravar_modo(modo)
         except (OSError, ValueError) as erro:
@@ -456,6 +464,27 @@ class Janela(QMainWindow):
             motivo = erro.strerror if isinstance(erro, OSError) and erro.strerror else "erro"
             log.error("Aparência não gravada (%s)", type(erro).__name__)
             txt.aviso(self, "Aparência", f"O modo foi trocado só até fechar o Bench.\n\n{motivo}")
+
+    def _escolher_auto(self, ligado: bool) -> None:
+        """Sincronizar automaticamente (ADR-092): o login sempre sincroniza; isto é o de 30 min."""
+        log.info("Sincronizar automaticamente: %s.", "ligado" if ligado else "desligado")
+        try:
+            preferencias.gravar_auto_sincronizar(ligado)
+        except OSError as erro:
+            motivo = erro.strerror or "erro"
+            log.error("Preferência de sincronização não gravada (%s)", type(erro).__name__)
+            txt.aviso(self, "Sincronização", f"Vale só até fechar o Bench.\n\n{motivo}")
+        self._auto = ligado
+
+    def _sincronia_auto(self) -> None:
+        if getattr(self, "_auto", preferencias.auto_sincronizar()):
+            self.sincronizar()
+
+    def _manter_unidade(self) -> None:
+        """ "Manter" no aviso da unidade: o técnico conferiu; não pergunta mais nesta sessão."""
+        self.manter_conflito = True
+        log.info("Unidade mantida apesar do nome do computador: %s.", self.unidade)
+        self._atualizar_rodape()
 
     def escolher_unidade(self, codigo: str | None, *, manual: bool = True) -> None:
         """Grava em HKLM (com admin) e ressincroniza filtrado; sem rede, filtra o cache."""
@@ -492,6 +521,10 @@ class Janela(QMainWindow):
         self.configuracoes.sincronizar.connect(self.sincronizar)
         self.configuracoes.unidade_escolhida.connect(self.escolher_unidade)
         self.configuracoes.modo_escolhido.connect(self.escolher_modo)
+        self.configuracoes.manter_unidade.connect(self._manter_unidade)
+        self.configuracoes.auto_sincronizar.connect(self._escolher_auto)
+        self.configuracoes.marcar_modo(preferencias.modo())
+        self.configuracoes.marcar_auto(preferencias.auto_sincronizar())
         tela.corpo.addWidget(self.configuracoes, 1)
         tela.ajuda.texto.setText(AJUDA_CONFIGURACOES)
 
