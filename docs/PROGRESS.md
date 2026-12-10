@@ -2,6 +2,12 @@
 
 ## ESTADO ATUAL
 
+- **10/12/2026: branch `chore/versao-0.23.0`, saindo da `develop` (`63e6eee`).** Versão
+  **0.23.0** no código e no README, para o release com topo padrão no Início (ADR-086),
+  animações (ADR-087), padrão de mensagens e erros (ADR-088, 089), Desinstalar no Acesso
+  remoto (ADR-090) e tela Notas (ADR-091), dos ITC-Brasil/itc-bench#129 a #131. Depois: PR
+  `develop` → `main`, tag `v0.23.0`, conferir o rascunho da Release (publicar fica com o
+  responsável) e apagar a branch. Sem mudança na API.
 - **04/12/2026: branch `feat/padrao-mensagens`, saindo de `feat/animacoes`.** Mensagens, topo e
   leitura num padrão só (ADR-088): sucesso, aviso e erro no canto (erro só sai pelo Fechar),
   confirmação com a ação no botão e Cancelar como padrão (`ui/mensagens.py`); "Lido às" e
