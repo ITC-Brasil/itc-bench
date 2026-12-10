@@ -2,6 +2,13 @@
 
 ## ESTADO ATUAL
 
+- **10/12/2026: branch `chore/versao-0.23.0`, saindo da `develop`.** Versão **0.23.0** no
+  código e no README, para o release com topo padrão no Início (ADR-086), animações (ADR-087),
+  padrão de mensagens e erros (ADR-088, 089), Desinstalar no Acesso remoto (ADR-090), tela Notas
+  (ADR-091), dos ITC-Brasil/itc-bench#129 a #131, e Configurações e Políticas em cartões
+  (ADR-092, 093) do ITC-Brasil/itc-bench#133. API: fastapi 0.165.1, pydantic-settings 2.16.4 e
+  uvicorn 0.55.0 (#135 a #137). Depois: PR `develop` → `main`, tag `v0.23.0`, conferir o
+  rascunho da Release (publicar fica com o responsável) e apagar a branch.
 - **05/12/2026: branch `feat/tema-chave`, saindo da `develop`.** Configurações numa coluna de
   cartões (aviso Usar/Manter da unidade, Esta máquina, Aparência com Escuro/Claro/Sistema,
   Sincronização com a chave Sincronizar automaticamente) e o Cadastro central em subpágina; lista de Políticas em cartão com selos de escopo e situação (ADR-093, roteiro 10.46) (ADR-092,
