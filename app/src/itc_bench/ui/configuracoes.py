@@ -3,17 +3,23 @@
 Editar é no NocoDB. Segredo (`Sensivel`) aparece sempre como `••••••••`, sem botão de revelar.
 """
 
+import platform
 import re
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QButtonGroup,
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
+    QScrollArea,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -26,11 +32,12 @@ from itc_bench.servicos.cadastros import Cadastros
 from itc_bench.servicos.executor import Sensivel
 from itc_bench.ui import tema
 from itc_bench.ui import texto as txt
+from itc_bench.ui.chave import Chave
 
 MASCARA = "••••••••"
 HEX = re.compile(r"[0-9a-f]{64}")
 SEM_UNIDADE = "— bancada (todas as unidades)"
-MODOS = (("Claro", "claro"), ("Escuro", "escuro"))
+MODOS = (("Escuro", "escuro"), ("Claro", "claro"), ("Sistema", "sistema"))
 
 AJUDA = (
     "Mostra os cadastros centrais que este Bench usa: servidores, redes Wi-Fi, instaladores, "
@@ -69,9 +76,17 @@ AJUDA = (
     "código de uma unidade do cadastro, antes do primeiro hífen (BSBIA01-EST94 → BSBIA01; "
     "unidades sem número, como MOBILITY-EST01 → MOBILITY ou INESQ-EST03 → INESQ), o "
     "Bench escolhe essa unidade sozinho e avisa aqui. Se você escolher outra (ou bancada), vale a "
-    "sua escolha. Se a unidade gravada for diferente da do nome, o Bench avisa, sem trocar.\n"
-    "• Aparência do Bench: Claro ou Escuro. Muda só o Bench, não o Windows, e vale para o seu "
-    "usuário nesta máquina."
+    "sua escolha. Se a unidade gravada for diferente da do nome, o cartão amarelo Confira a "
+    "unidade desta máquina pergunta: Usar troca para a unidade do nome; Manter deixa como está "
+    "e não pergunta mais até fechar o Bench.\n"
+    "• Aparência: botões Escuro, Claro e Sistema (segue o tema do Windows). Muda só o Bench, "
+    "não o Windows, e vale para o seu usuário nesta máquina.\n"
+    "• Esta máquina: Unidade escolhe de qual unidade os dados são carregados; Nome do "
+    "computador é só leitura.\n"
+    "• Sincronização: mostra de onde veio o cadastro e tem o botão Sincronizar agora. "
+    "Sincronizar automaticamente liga ou desliga a atualização a cada 30 min; o login sempre "
+    "sincroniza.\n"
+    "• Cadastro central: Abrir mostra as tabelas (somente leitura); ← Configurações volta."
 )
 
 
@@ -80,42 +95,202 @@ def _texto(valor: Any) -> str:
 
 
 class PainelConfiguracoes(QWidget):
+    """ADR-092: coluna de cartões (aviso da unidade, Esta máquina, Aparência, Sincronização,
+    Cadastro central); o Cadastro central abre numa página própria, com as abas."""
+
     sincronizar = Signal()
     unidade_escolhida = Signal(object)  # código ou None (bancada)
-    modo_escolhido = Signal(str)  # "claro" ou "escuro" (ADR-037)
+    modo_escolhido = Signal(str)  # "claro", "escuro" ou "sistema" (ADR-037, ADR-092)
+    manter_unidade = Signal()  # "Manter" no aviso: não perguntar de novo nesta sessão
+    auto_sincronizar = Signal(bool)
 
     def __init__(self) -> None:
         super().__init__()
+        self.paginas = QStackedWidget()
         self.origem = QLabel()
-        self.origem.setObjectName("modulo")
+        self.origem.setObjectName("dica")
+        self.origem.setTextFormat(Qt.TextFormat.PlainText)
+        self.ponto = QLabel()
+        self.ponto.setObjectName("pontoSinc")
+        self.ponto.setFixedSize(8, 8)
         self.botao_sincronizar = QPushButton("Sincronizar agora")
+        self.botao_sincronizar.setObjectName("suave")
         self.botao_sincronizar.clicked.connect(self.sincronizar.emit)
         self.unidade = QComboBox()
         self.unidade.setMinimumWidth(240)
         self.unidade.activated.connect(
             lambda indice: self.unidade_escolhida.emit(self.unidade.itemData(indice))
         )
-        self.modo = QComboBox()
+        self.modos = QButtonGroup(self)
+        self.modos.setExclusive(True)
+        self.botoes_modo: dict[str, QPushButton] = {}
         for rotulo, valor in MODOS:
-            self.modo.addItem(rotulo, valor)
-        self.modo.activated.connect(
-            lambda indice: self.modo_escolhido.emit(self.modo.itemData(indice))
+            b = QPushButton(rotulo)
+            b.setObjectName("segmento")
+            b.setCheckable(True)
+            b.clicked.connect(lambda _c=False, v=valor: self.modo_escolhido.emit(v))
+            self.modos.addButton(b)
+            self.botoes_modo[valor] = b
+
+        coluna = QWidget()
+        coluna.setMaximumWidth(880)
+        v = QVBoxLayout(coluna)
+        v.setContentsMargins(0, 0, 0, 12)
+        v.setSpacing(14)
+        intro = QLabel(
+            "Preferências desta máquina e do app. Dados vindos do servidor ficam no Cadastro "
+            "central."
         )
-        topo = QHBoxLayout()
-        topo.addWidget(self.origem)
-        topo.addStretch()
-        topo.addWidget(QLabel("Aparência do Bench"))
-        topo.addWidget(self.modo)
-        topo.addSpacing(12)
-        topo.addWidget(QLabel("Unidade desta máquina"))
-        topo.addWidget(self.unidade)
-        topo.addWidget(self.botao_sincronizar)
+        intro.setObjectName("dica")
+        intro.setWordWrap(True)
+        v.addWidget(intro)
+
+        # Aviso da unidade pelo nome do computador (ADR-048), com as duas saídas em botão.
+        self.conflito = QFrame()
+        self.conflito.setObjectName("avisoUnidade")
+        hc = QHBoxLayout(self.conflito)
+        hc.setContentsMargins(18, 14, 18, 14)
+        hc.setSpacing(14)
+        icone = QLabel("⚠")
+        icone.setObjectName("avisoIcone")
+        hc.addWidget(icone, 0, Qt.AlignmentFlag.AlignTop)
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        titulo = QLabel("Confira a unidade desta máquina")
+        titulo.setObjectName("avisoTitulo")
+        self.conflito_texto = QLabel()
+        self.conflito_texto.setObjectName("avisoTexto")
+        self.conflito_texto.setWordWrap(True)
+        self.conflito_texto.setTextFormat(Qt.TextFormat.PlainText)
+        textos.addWidget(titulo)
+        textos.addWidget(self.conflito_texto)
+        hc.addLayout(textos, 1)
+        self.usar = QPushButton("Usar")
+        self.usar.setObjectName("avisoPrimario")
+        self.manter = QPushButton("Manter")
+        self.manter.setObjectName("avisoSecundario")
+        self._sugerida: str | None = None
+        self.usar.clicked.connect(lambda: self.unidade_escolhida.emit(self._sugerida))
+        self.manter.clicked.connect(self.manter_unidade.emit)
+        hc.addWidget(self.usar, 0, Qt.AlignmentFlag.AlignVCenter)
+        hc.addWidget(self.manter, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.conflito.hide()
+        v.addWidget(self.conflito)
 
         self.aviso = QLabel()
-        self.aviso.setObjectName("vazio")
+        self.aviso.setObjectName("cartaoAviso")
         self.aviso.setWordWrap(True)
         self.aviso.setTextFormat(Qt.TextFormat.PlainText)
+        v.addWidget(self.aviso)
 
+        maquina, vm = _cartao("Esta máquina", "Define de qual unidade os dados são carregados.")
+        campos = QHBoxLayout()
+        campos.setSpacing(16)
+        col_u = QVBoxLayout()
+        col_u.setSpacing(6)
+        col_u.addWidget(_rotulo_campo("Unidade"))
+        col_u.addWidget(self.unidade)
+        col_n = QVBoxLayout()
+        col_n.setSpacing(6)
+        col_n.addWidget(_rotulo_campo("Nome do computador"))
+        self.nome_pc = QLineEdit(platform.node())
+        self.nome_pc.setReadOnly(True)
+        self.nome_pc.setObjectName("somenteLeitura")
+        col_n.addWidget(self.nome_pc)
+        campos.addLayout(col_u, 1)
+        campos.addLayout(col_n, 1)
+        vm.addSpacing(4)
+        vm.addLayout(campos)
+        v.addWidget(maquina)
+
+        aparencia, va = _cartao("Aparência", "Tema do Bench neste computador.")
+        linha_modo = QHBoxLayout()
+        linha_modo.setSpacing(8)
+        for b in self.botoes_modo.values():
+            linha_modo.addWidget(b)
+        linha_modo.addStretch()
+        va.addSpacing(4)
+        va.addLayout(linha_modo)
+        v.addWidget(aparencia)
+
+        sinc = QFrame()
+        sinc.setObjectName("cartao")
+        vs = QVBoxLayout(sinc)
+        vs.setContentsMargins(22, 18, 22, 18)
+        vs.setSpacing(12)
+        topo = QHBoxLayout()
+        esq = QVBoxLayout()
+        esq.setSpacing(4)
+        nome_sinc = QLabel("Sincronização")
+        nome_sinc.setObjectName("cartaoTitulo")
+        estado = QHBoxLayout()
+        estado.setSpacing(8)
+        estado.addWidget(self.ponto, 0, Qt.AlignmentFlag.AlignVCenter)
+        estado.addWidget(self.origem, 1)
+        esq.addWidget(nome_sinc)
+        esq.addLayout(estado)
+        topo.addLayout(esq, 1)
+        topo.addWidget(self.botao_sincronizar, 0, Qt.AlignmentFlag.AlignVCenter)
+        vs.addLayout(topo)
+        sep = QFrame()
+        sep.setObjectName("separador")
+        sep.setFixedHeight(1)
+        vs.addWidget(sep)
+        auto = QHBoxLayout()
+        txt_auto = QVBoxLayout()
+        txt_auto.setSpacing(2)
+        nome_auto = QLabel("Sincronizar automaticamente")
+        nome_auto.setObjectName("subtitulo")
+        sub_auto = QLabel("Atualiza o cadastro em segundo plano.")
+        sub_auto.setObjectName("dica")
+        txt_auto.addWidget(nome_auto)
+        txt_auto.addWidget(sub_auto)
+        auto.addLayout(txt_auto, 1)
+        p = tema.atual()
+        self.chave_auto = Chave(ligada=p.destaque, desligada=p.borda_controle)
+        self.chave_auto.setAccessibleName("Sincronizar automaticamente")
+        self.chave_auto.setChecked(True)
+        self.chave_auto.toggled.connect(self.auto_sincronizar.emit)
+        auto.addWidget(self.chave_auto, 0, Qt.AlignmentFlag.AlignVCenter)
+        vs.addLayout(auto)
+        v.addWidget(sinc)
+
+        cad = QFrame()
+        cad.setObjectName("cartao")
+        hcad = QHBoxLayout(cad)
+        hcad.setContentsMargins(22, 18, 22, 18)
+        tc = QVBoxLayout()
+        tc.setSpacing(4)
+        nome_cad = QLabel("Cadastro central")
+        nome_cad.setObjectName("cartaoTitulo")
+        sub_cad = QLabel(
+            "Servidores, Wi-Fi, instaladores, unidades, projetos e perfis (somente leitura)."
+        )
+        sub_cad.setObjectName("dica")
+        sub_cad.setWordWrap(True)
+        tc.addWidget(nome_cad)
+        tc.addWidget(sub_cad)
+        hcad.addLayout(tc, 1)
+        self.abrir_cadastro = QPushButton("Abrir →")
+        self.abrir_cadastro.setObjectName("link")
+        self.abrir_cadastro.clicked.connect(lambda: self.paginas.setCurrentIndex(1))
+        hcad.addWidget(self.abrir_cadastro, 0, Qt.AlignmentFlag.AlignVCenter)
+        v.addWidget(cad)
+        v.addStretch()
+
+        centro = QWidget()
+        hcentro = QHBoxLayout(centro)
+        hcentro.setContentsMargins(0, 0, 0, 0)
+        hcentro.addStretch(1)
+        hcentro.addWidget(coluna, 10)
+        hcentro.addStretch(1)
+        rolagem = QScrollArea()
+        rolagem.setWidget(centro)
+        rolagem.setWidgetResizable(True)
+        rolagem.setFrameShape(QFrame.Shape.NoFrame)
+        rolagem.setObjectName("rolagemLimpa")
+
+        # Página 2: Cadastro central, com as abas de sempre.
         self.abas = QTabWidget()
         self.servidores = self._tabela(["Serviço", "Papel", "Valor", "Versão", "Observação"])
         self.wifi = self._tabela(
@@ -133,13 +308,63 @@ class PainelConfiguracoes(QWidget):
         self.abas.addTab(self.unidades, "Unidades")
         self.abas.addTab(self.projetos, "Projetos")
         self.abas.addTab(self.perfis, "Perfis")
+        pagina_cad = QWidget()
+        vc = QVBoxLayout(pagina_cad)
+        vc.setContentsMargins(0, 0, 0, 0)
+        vc.setSpacing(8)
+        self.voltar = QPushButton("← Configurações")
+        self.voltar.setObjectName("link")
+        self.voltar.clicked.connect(lambda: self.paginas.setCurrentIndex(0))
+        cab = QHBoxLayout()
+        tit = QVBoxLayout()
+        tit.setSpacing(2)
+        nome2 = QLabel("Cadastro central")
+        nome2.setObjectName("remotoNome")
+        sub2 = QLabel("Dados mantidos no servidor. Para alterar, use o painel de administração.")
+        sub2.setObjectName("dica")
+        tit.addWidget(self.voltar, 0, Qt.AlignmentFlag.AlignLeft)
+        tit.addWidget(nome2)
+        tit.addWidget(sub2)
+        cab.addLayout(tit, 1)
+        self.selo_sinc = QLabel()
+        self.selo_sinc.setObjectName("seloEnergia")
+        self.selo_sinc.setProperty("estado", "ok")
+        selo_leitura = QLabel("Somente leitura")
+        selo_leitura.setObjectName("seloEnergia")
+        cab.addWidget(self.selo_sinc, 0, Qt.AlignmentFlag.AlignBottom)
+        cab.addWidget(selo_leitura, 0, Qt.AlignmentFlag.AlignBottom)
+        vc.addLayout(cab)
+        vc.addWidget(self.abas, 1)
 
+        self.paginas.addWidget(rolagem)
+        self.paginas.addWidget(pagina_cad)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
-        layout.addLayout(topo)
-        layout.addWidget(self.aviso)
-        layout.addWidget(self.abas, 1)
+        layout.addWidget(self.paginas)
+
+    def marcar_modo(self, modo: str) -> None:
+        botao = self.botoes_modo.get(modo)
+        if botao is not None:
+            botao.setChecked(True)
+
+    def marcar_auto(self, ligado: bool) -> None:
+        self.chave_auto.setChecked(ligado)
+
+    def mostrar_conflito(self, conflito: tuple[str, str, str] | None) -> None:
+        """(nome do computador, unidade pelo nome, unidade atual) ou None para esconder."""
+        if conflito is None:
+            self._sugerida = None
+            self.conflito.hide()
+            return
+        nome, sugerida, atual = conflito
+        self._sugerida = sugerida
+        self.conflito_texto.setText(
+            f"O nome do computador ({nome}) indica a unidade {sugerida}, mas esta máquina "
+            f"está em {atual}."
+        )
+        self.usar.setText(f"Usar {sugerida}")
+        self.manter.setText(f"Manter {atual}")
+        self.conflito.show()
 
     @staticmethod
     def _tabela(cabecalhos: list[str]) -> QTableWidget:
@@ -172,6 +397,9 @@ class PainelConfiguracoes(QWidget):
         online: bool,
     ) -> None:
         self.origem.setText(f"Cadastro central · {rotulo}")
+        self.ponto.setProperty("estado", "ok" if cadastros is not None else "off")
+        self.ponto.style().polish(self.ponto)
+        self.selo_sinc.setText(rotulo)
         self.aviso.setText("\n".join(avisos))
         self.aviso.setVisible(bool(avisos))
         self.botao_sincronizar.setEnabled(online)
@@ -185,7 +413,6 @@ class PainelConfiguracoes(QWidget):
         indice = self.unidade.findData(unidade)
         self.unidade.setCurrentIndex(max(0, indice))
         self.unidade.blockSignals(False)
-        self.modo.setCurrentIndex(max(0, self.modo.findData(tema.atual().nome)))
 
         c = cadastros
         self._preencher(
@@ -268,3 +495,27 @@ class PainelConfiguracoes(QWidget):
             else [],
             {},
         )
+
+
+def _cartao(titulo: str, subtitulo: str) -> tuple[QFrame, QVBoxLayout]:
+    """Cartão com título e frase curta, como os blocos do design (ADR-092)."""
+    quadro = QFrame()
+    quadro.setObjectName("cartao")
+    v = QVBoxLayout(quadro)
+    v.setContentsMargins(18, 14, 18, 14)
+    v.setSpacing(8)
+    nome = QLabel(titulo)
+    nome.setObjectName("cartaoTitulo")
+    v.addWidget(nome)
+    if subtitulo:
+        sub = QLabel(subtitulo)
+        sub.setObjectName("dica")
+        sub.setWordWrap(True)
+        v.addWidget(sub)
+    return quadro, v
+
+
+def _rotulo_campo(texto: str) -> QLabel:
+    r = QLabel(texto)
+    r.setObjectName("dica")
+    return r
