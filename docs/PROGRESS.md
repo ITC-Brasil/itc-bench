@@ -2,6 +2,14 @@
 
 ## ESTADO ATUAL
 
+- **30/12/2026: branch `docs/deploy-key-restrita`, saindo da `develop` (`4bb7c9f`).** Só
+  documentação e um comentário no `api-deploy.yml`: a chave SSH do deploy da API agora executa um
+  comando fixo no glpi-srv, e o bloco `REMOTE` do workflow é ignorado; mudar os passos do deploy
+  exige alterar também o comando no servidor (`docs/api/DEPLOY.md`). `DEPLOY_HOST` e
+  `DEPLOY_KNOWN_HOSTS` trocados no mesmo dia. Deploy manual depois da mudança passou, com health
+  check ok no commit `19b24fb` da `main`. Sem ADR: ajuste operacional, sem mudança no ADR-012.
+  Próximo passo: o responsável revisa e mescla o PR na `develop`; vai para a `main` com a próxima
+  versão. A Release `v0.23.0` continua em rascunho (publicar fica com o responsável).
 - **10/12/2026: branch `chore/versao-0.23.0`, saindo da `develop`.** Versão **0.23.0** no
   código e no README, para o release com topo padrão no Início (ADR-086), animações (ADR-087),
   padrão de mensagens e erros (ADR-088, 089), Desinstalar no Acesso remoto (ADR-090), tela Notas
