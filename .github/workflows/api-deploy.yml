@@ -37,6 +37,9 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      # The deploy key is restricted on the server to one fixed command: the script in the REMOTE
+      # block below is sent but ignored. Editing it does not change the deploy; the command on the
+      # server has to change too (docs/api/DEPLOY.md).
       - name: pull, build and health check on glpi-srv
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}

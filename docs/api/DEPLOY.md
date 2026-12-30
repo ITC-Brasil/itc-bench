@@ -21,8 +21,9 @@ Todas as `uses:` estão fixadas por SHA completo, com a versão em comentário.
 
 1. Grava `DEPLOY_SSH_KEY` em `~/.ssh/id_deploy` (600) e `DEPLOY_KNOWN_HOSTS` em
    `~/.ssh/known_hosts`. Nunca `StrictHostKeyChecking=no` nem `ssh-keyscan` no deploy.
-2. `ssh -p $DEPLOY_PORT -o StrictHostKeyChecking=yes -o BatchMode=yes` e executa no servidor, com
-   SHA, porta e diretório como argumentos do script:
+2. `ssh -p $DEPLOY_PORT -o StrictHostKeyChecking=yes -o BatchMode=yes`. O servidor executa o
+   comando fixo da chave (abaixo), não o script enviado. O bloco `REMOTE` do workflow descreve
+   estes passos, com SHA, porta e diretório como argumentos:
    - `cd "$DEPLOY_DIR"`, `git checkout main`, `git pull --ff-only origin main`;
    - confere que `HEAD` é o commit testado (`GITHUB_SHA`); se a `main` andou, para com erro;
    - `cd api && docker compose up -d --build`;
@@ -32,17 +33,24 @@ Todas as `uses:` estão fixadas por SHA completo, com a versão em comentário.
 
 `concurrency: deploy-glpi-srv`, sem cancelar o deploy em andamento.
 
+**Chave restrita a um comando fixo (30/12/2026).** No glpi-srv, a chave de `DEPLOY_SSH_KEY` só
+executa um comando fixo, mantido no servidor e fora deste repositório. O script do bloco `REMOTE`
+do `api-deploy.yml` continua sendo enviado, mas é ignorado. Consequência: editar o `REMOTE` não
+muda o deploy. Para mudar os passos, o responsável altera também o comando no servidor, e o
+`REMOTE` e a lista acima acompanham no mesmo PR.
+
 ## Secrets (environment `producao`, restrito à branch `main`)
 
-Settings → Environments → `producao` → Deployment branches: `main`. Só nomes aqui; os valores são
-os mesmos do tecnico-assistente, mais `DEPLOY_DIR`.
+Settings → Environments → `producao` → Deployment branches: `main`. Só nomes aqui; os valores
+vieram do tecnico-assistente, mais `DEPLOY_DIR`. Em 30/12/2026, `DEPLOY_HOST` e
+`DEPLOY_KNOWN_HOSTS` foram trocados, porque o endereço antigo deixou de existir.
 
 | Secret | Conteúdo |
 |---|---|
 | `DEPLOY_HOST` | Host SSH externo do glpi-srv |
 | `DEPLOY_PORT` | Porta SSH externa |
 | `DEPLOY_USER` | Usuário de deploy (grupo `docker`) |
-| `DEPLOY_SSH_KEY` | Chave privada ed25519 do usuário de deploy, sem senha |
+| `DEPLOY_SSH_KEY` | Chave privada ed25519 do usuário de deploy, sem senha; no servidor, restrita a um comando fixo |
 | `DEPLOY_KNOWN_HOSTS` | Linha(s) do `known_hosts` do servidor, conferidas pelo responsável |
 | `DEPLOY_APP_PORT` | O mesmo `APP_PORT` do `api/.env` do servidor |
 | `DEPLOY_DIR` | Caminho absoluto do clone no servidor (o `working_dir` do compose do `tecnico-api`) |
